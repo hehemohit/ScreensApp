@@ -1,0 +1,98 @@
+/* Cloud Community Day 2026 · Pune — Dark Sticker Theme (Black 02 #1E1E1E, Off White #F0F0F0, Google Four). */
+@font-face { font-family: "Google Sans Display"; src: url("/fonts/gsd-r.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
+@font-face { font-family: "Google Sans Display"; src: url("/fonts/gsd-b.woff2") format("woff2"); font-weight: 700 900; font-display: block; }
+@font-face { font-family: "Open Sans"; src: url("/fonts/open-sans-latin.woff2") format("woff2"); font-weight: 300 800; font-display: block; }
+
+:root {
+  --ground: #1e1e1e;
+  --surface: #262626;
+  --divider: #3a3a3a;
+  --ink: #f0f0f0;
+  --ink-2: #b8b8b8;
+  --ink-3: #8a8a8a;
+  --ink-body: #c8c8c8;
+  --line: #3a3a3a;
+  --card: #262626;
+  --dark: #141414;
+  --on-dark: #f0f0f0;
+  --flap: #262626;
+  --track: #2c2c2c;
+  --blue: #4285f4;
+  --green: #34a853;
+  --yellow: #f9ab00;
+  --red: #ea4335;
+  --orange: #f9ab00;
+  --orange-text: #f9ab00;
+  --green-text: #34a853;
+  --blue-text: #4285f4;
+  --font-headline: "Google Sans", "Google Sans Display", "Outfit", sans-serif;
+  --font-display: "Google Sans", "Outfit", "Open Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html, body { margin: 0; background: var(--ground); color: var(--ink); overflow: hidden; font-family: var(--font-display); }
+* { box-sizing: border-box; }
+.screen { position: relative; overflow: hidden; background: var(--ground); color: var(--ink); }
+
+/* Preview framing outside screen bounds */
+html[data-preview], html[data-preview] body {
+  background-color: #121212;
+  background-image: linear-gradient(rgba(240, 240, 240, 0.06) 3px, transparent 3px), linear-gradient(90deg, rgba(240, 240, 240, 0.06) 3px, transparent 3px);
+  background-size: 120px 120px;
+}
+html[data-preview] .screen { box-shadow: 0 0 0 6px #3a3a3a; }
+
+.abs { position: absolute; }
+.headline { font-family: var(--font-headline); font-weight: 700; letter-spacing: -0.03em; line-height: 0.92; }
+.eyebrow { font-family: var(--font-display); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.card { background: var(--surface); border: 2px solid var(--divider); border-radius: 28px; color: var(--ink); }
+.sticker-card { background: var(--surface); border: 3px solid var(--ink); border-radius: 28px; color: var(--ink); }
+.dark { background: #141414; border: 2px solid var(--divider); color: var(--ink); border-radius: 24px; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+.wada-grid-floor {
+  background-image: linear-gradient(rgba(240, 240, 240, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(240, 240, 240, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.offline { position: absolute; right: 1vmin; bottom: 1vmin; width: 1.2vmin; height: 1.2vmin; min-width: 8px; min-height: 8px; border-radius: 50%; background: var(--yellow); }
+.tag { position: absolute; right: 1.2vmin; bottom: 1.2vmin; z-index: 20; display: inline-flex; align-items: center; gap: 0.8vmin; padding: 0.6vmin 1.4vmin; border-radius: 999px; background: #141414; border: 2px solid var(--ink); color: var(--ink); font: 600 max(12px, 1.6vmin)/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.tag i { width: 1vmin; height: 1vmin; min-width: 7px; min-height: 7px; border-radius: 50%; background: var(--green); }
+.tag[data-lost] i { background: var(--yellow); }
+
+.pinbox { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.4vmin; padding: 6vmin; text-align: center; background: var(--ground); color: var(--ink); }
+.pinbox-k { font: 600 max(12px, 1.8vmin)/1.3 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--yellow); }
+.pinbox b { font: 700 max(18px, 4vmin)/1.15 var(--font-headline); }
+.pinbox p { margin: 0; max-width: 60vmin; font: 400 max(14px, 2.4vmin)/1.45 var(--font-display); color: var(--ink-body); }
+.pinbox input { font: 700 max(22px, 5vmin)/1 var(--font-mono); letter-spacing: 0.3em; text-align: center; width: 9em; padding: 1.4vmin 2vmin; border-radius: 1.4vmin; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); }
+.pinbox input[data-wrong] { border-color: var(--red); }
+.pinbox .pinbox-no { color: var(--red); font-weight: 600; }
+.pinbox button { font: 700 max(15px, 2.6vmin)/1 var(--font-display); padding: 1.8vmin 3.6vmin; border-radius: 999px; border: 2px solid var(--ink); background: var(--ink); color: var(--ground); cursor: pointer; }
+.pinbox button:disabled { opacity: 0.4; cursor: default; }
+.pinbox-wait { display: inline-flex; align-items: center; gap: 1vmin; font: 600 max(12px, 1.8vmin)/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--yellow); }
+.pinbox-wait i { width: 1.2vmin; height: 1.2vmin; min-width: 8px; min-height: 8px; border-radius: 50%; background: var(--yellow); }
+.notice { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 4%; font: 600 4vmin/1.3 var(--font-display); color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+.sweep { position: absolute; inset: 0; background: var(--ground); pointer-events: none; animation: sweep 600ms cubic-bezier(0.77, 0, 0.175, 1) forwards; }
+@keyframes sweep { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+
+.ring-in { animation: ring-in 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes ring-in { from { opacity: 0; transform: translateY(8%); } }
+
+@keyframes poly-bird-fly {
+  from { transform: translateX(var(--fly-start, -160px)) translateY(0px); }
+  50% { transform: translateX(calc(var(--fly-start, -160px) + var(--fly-w, 4000px) * 0.5)) translateY(-14px); }
+  to { transform: translateX(calc(var(--fly-start, -160px) + var(--fly-w, 4000px))) translateY(4px); }
+}
+@keyframes poly-bird-flap {
+  from { transform: scaleY(1) skewX(0deg); }
+  to { transform: scaleY(0.68) skewX(-6deg); }
+}
+
+html, body, .screen { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, .screen::-webkit-scrollbar { display: none; }

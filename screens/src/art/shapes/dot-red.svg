@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="b" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" width="95.001" height="95.001" viewBox="0 0 95.001 95.001">
+  <defs>
+    <style>
+      .d {
+        fill: #ea4335;
+        stroke: #1e1e1e;
+        stroke-linejoin: round;
+        stroke-width: 5px;
+      }
+    </style>
+  </defs>
+  <g id="c" data-name="MISCELLANEOUS">
+    <circle class="d" cx="47.501" cy="47.501" r="45.001"/>
+  </g>
+</svg>

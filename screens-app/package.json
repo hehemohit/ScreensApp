@@ -1,0 +1,60 @@
+{
+  "name": "@ccdpune/screens-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CCD Pune stage screens and their console as one local app: control from Screen 1, live output on Screen 2.",
+  "main": "main.mjs",
+  "scripts": {
+    "screens": "npm --prefix ../screens run build",
+    "start": "npm run screens && npm run console && electron .",
+    "dev": "electron .",
+    "dist": "npm run sound && npm run screens && npm run console && electron-builder --win portable",
+    "demo": "electron . --demo",
+    "console": "npm --prefix ../console run build",
+    "sound": "node pack-sound.mjs"
+  },
+  "devDependencies": {
+    "electron": "44.5.1",
+    "electron-builder": "26.16.1"
+  },
+  "build": {
+    "appId": "dev.gdgpune.ccdscreens",
+    "productName": "CCD Pune Screens",
+    "files": [
+      "main.mjs",
+      "local-backend.mjs",
+      "stage-rules.mjs",
+      "preload.cjs",
+      "setup.html",
+      "setup-preload.cjs",
+      "console-preload.cjs",
+      "config.mjs",
+      "!**/node_modules/**",
+      "sound.mjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../screens/dist",
+        "to": "screens"
+      },
+      {
+        "from": "../console-dist",
+        "to": "console"
+      },
+      {
+        "from": "sound",
+        "to": "sound"
+      }
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "CCD-Pune-Screens-${version}.exe"
+    },
+    "npmRebuild": false
+  },
+  "dependencies": {
+    "socket.io": "^4.8.4"
+  }
+}

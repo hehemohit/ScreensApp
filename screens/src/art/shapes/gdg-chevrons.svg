@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="b" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" width="254.392" height="140.555" viewBox="0 0 254.392 140.555">
+  <defs>
+    <style>
+      .d {
+        fill: #f9ab00;
+      }
+
+      .d, .e, .f, .g {
+        stroke: #1e1e1e;
+        stroke-miterlimit: 10;
+        stroke-width: 4px;
+      }
+
+      .e {
+        fill: #ea4335;
+      }
+
+      .f {
+        fill: #34a853;
+      }
+
+      .g {
+        fill: #4285f4;
+      }
+    </style>
+  </defs>
+  <g id="c" data-name="DESIGN">
+    <g>
+      <rect class="e" x="-4.655" y="22.673" width="124.698" height="53.858" rx="26.929" ry="26.929" transform="translate(-18.104 42.993) rotate(-35.704)"/>
+      <rect class="g" x="30.765" y="28.604" width="53.858" height="124.698" rx="26.929" ry="26.929" transform="translate(-49.834 84.723) rotate(-54.296)"/>
+      <rect class="d" x="134.349" y="64.024" width="124.698" height="53.858" rx="26.929" ry="26.929" transform="translate(-16.109 131.886) rotate(-35.704)"/>
+      <rect class="f" x="169.769" y="-12.747" width="53.858" height="124.698" rx="26.929" ry="26.929" transform="translate(41.627 180.382) rotate(-54.296)"/>
+    </g>
+  </g>
+</svg>

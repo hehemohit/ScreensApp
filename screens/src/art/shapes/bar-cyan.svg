@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="b" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" width="244.999" height="72.5" viewBox="0 0 244.999 72.5">
+  <defs>
+    <style>
+      .d {
+        fill: #c3ecf6;
+        stroke: #1e1e1e;
+        stroke-linejoin: round;
+        stroke-width: 5px;
+      }
+    </style>
+  </defs>
+  <g id="c" data-name="MISCELLANEOUS">
+    <path class="d" d="M238.441,70c2.241,0,4.057-1.886,4.057-4.212V6.712c0-2.326-1.816-4.212-4.057-4.212H6.557c-2.241,0-4.057,1.886-4.057,4.212v59.076c0,2.326,1.816,4.212,4.057,4.212h231.884Z"/>
+  </g>
+</svg>

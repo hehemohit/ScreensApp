@@ -1,0 +1,113 @@
+/* The moves, after the Garbathon reel (motion.ts has the pace). Each runs once,
+   as its element arrives, and ends on the element's own style: `both` holds the
+   first frame through the delay, and the last frame is the element as it would
+   be without any of this. Calm (?calm=1) turns every move into a plain fade. */
+:root {
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* A card or a row comes up and settles, a little past and back: the reel's map card. */
+.m-rise { animation: m-rise 560ms var(--bounce) var(--d, 0ms) both; }
+@keyframes m-rise { from { opacity: 0; transform: translateY(12%) scale(0.97); } }
+
+/* A heading lands oversized and settles: the reel's title. */
+.m-slam { animation: m-slam 440ms var(--ease-out) var(--d, 0ms) both; }
+@keyframes m-slam { 0% { opacity: 0; transform: scale(1.22); } 60% { opacity: 1; transform: scale(0.97); } }
+
+/* A chip, a tile, a station: from small, a touch too big, then itself. */
+.m-pop { animation: m-pop 420ms var(--ease-out) var(--d, 0ms) both; }
+@keyframes m-pop { 0% { opacity: 0; transform: scale(0.4); } 65% { opacity: 1; transform: scale(1.08); } }
+
+.m-fade { animation: m-fade 320ms ease-out var(--d, 0ms) both; }
+@keyframes m-fade { from { opacity: 0; } }
+
+/* A band drawn out from its left edge: the announcement. */
+.m-grow { transform-origin: left center; animation: m-grow 460ms var(--ease-in-out) var(--d, 0ms) both; }
+@keyframes m-grow { from { transform: scaleX(0); } }
+
+/* SVG parts move about their own middle. */
+.m-svg { transform-box: fill-box; transform-origin: center; }
+
+/* The day's line draws itself on, like the reel's route (the line has pathLength 1). */
+.m-draw { stroke-dasharray: 1; animation: m-draw var(--dur, 200ms) linear var(--d, 0ms) both; }
+@keyframes m-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* The station the day is at drops in like the reel's pin, and rings once. */
+.m-drop { animation: m-drop 620ms var(--ease-out) var(--d, 0ms) both; }
+@keyframes m-drop { 0% { opacity: 0; transform: translateY(-260%); } 55% { opacity: 1; transform: translateY(10%); } 78% { transform: translateY(-5%); } }
+.m-ripple { opacity: 0; animation: m-ripple 900ms var(--ease-out) var(--d, 0ms) both; }
+@keyframes m-ripple { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(3.4); } }
+
+/* A scene change: the reel's four stripes cross the wall as one block (Motion.tsx). */
+.wipe { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.wipe > i { position: absolute; top: -10%; bottom: -10%; left: 0; width: var(--bw); animation: wipe 900ms var(--ease-in-out) both; }
+@keyframes wipe { from { transform: translateX(var(--from)) skewX(-20deg); } to { transform: translateX(var(--to)) skewX(-20deg); } }
+
+/* ---- the logo, built: the braces swing in, clash, and spring back to their places ---- */
+.bl-l, .bl-r, .bl-word, .bl-pill, .bl-place, .bl-burst, .bl-idle-l, .bl-idle-r { transform-box: fill-box; transform-origin: center; }
+.bl-l { animation: bl-l 1200ms var(--ease-out) both; }
+.bl-r { animation: bl-r 1200ms var(--ease-out) both; }
+@keyframes bl-l { 0% { opacity: 0; transform: translateX(-260px) rotate(-40deg); } 12% { opacity: 1; } 45% { transform: translateX(145px) rotate(12deg); } 70% { transform: translateX(-12px) rotate(-4deg); } }
+@keyframes bl-r { 0% { opacity: 0; transform: translateX(260px) rotate(40deg); } 12% { opacity: 1; } 45% { transform: translateX(-145px) rotate(-12deg); } 70% { transform: translateX(12px) rotate(4deg); } }
+/* Where they meet, a burst of yellow rays, as where the reel's sticks clash. */
+.bl-burst { animation: bl-burst 620ms var(--ease-out) 520ms both; }
+@keyframes bl-burst { 0% { opacity: 0; transform: scale(0.3); } 1% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+.bl-word { animation: m-slam 460ms var(--ease-out) 640ms both; }
+.bl-pill { animation: bl-pill 520ms var(--bounce) 860ms both; }
+@keyframes bl-pill { from { opacity: 0; transform: scaleX(0); } }
+.bl-place { animation: m-fade 360ms ease-out 1120ms both; }
+/* The screensaver's braces breathe while it holds -- slowly. */
+.bl-idle-l { animation: bl-idle-l 3.2s ease-in-out 1.6s infinite alternate; }
+.bl-idle-r { animation: bl-idle-r 3.2s ease-in-out 1.6s infinite alternate; }
+@keyframes bl-idle-l { to { transform: rotate(-5deg); } }
+@keyframes bl-idle-r { to { transform: rotate(5deg); } }
+/* The end of a screensaver turn: it goes as the stripes come. */
+.bl-out { animation: bl-out 500ms var(--ease-in-out) var(--d) forwards; }
+@keyframes bl-out { to { opacity: 0; transform: scale(0.92); } }
+
+/* The screensaver's ground: the reel's faint map lines, drifting slowly. */
+.ss-ground { position: absolute; inset: -30%; transform: rotate(-8deg);
+  background-image: linear-gradient(var(--grid) 2px, transparent 2px), linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+  background-size: var(--cell) var(--cell); animation: ss-drift 40s linear infinite; }
+@keyframes ss-drift { to { transform: rotate(-8deg) translate(var(--cell), var(--cell)); } }
+.ss-ring { position: absolute; border-radius: 50%; border: 2px solid var(--grid); }
+
+/* ---- the DevFest Express (Train.tsx) ---- */
+/* It pulls in to the station and stops, slowing as it comes. */
+.tr-arrive { animation: tr-arrive 1500ms var(--ease-out) var(--d, 0ms) both; }
+@keyframes tr-arrive { 0% { opacity: 0; transform: translateX(var(--from)); } 25% { opacity: 1; } }
+/* In a break: it waits, runs on to the next station, goes, and comes back to wait again. */
+.tr-run { animation: tr-run 12s var(--ease-in-out) infinite; }
+@keyframes tr-run {
+  0%, 12% { opacity: 1; transform: none; }
+  72%, 80% { opacity: 1; transform: translateX(var(--run)); }
+  88% { opacity: 0; transform: translateX(var(--run)); }
+  89% { opacity: 0; transform: none; }
+  100% { opacity: 1; transform: none; }
+}
+/* The screensaver's crossing, nose first, right to left. */
+.tr-cross { animation: tr-cross var(--ms, 7500ms) var(--ease-in-out) var(--d, 0ms) both; }
+@keyframes tr-cross { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+
+/* The ring's lap: a whole circumference, then the same again (Train.tsx draws it twice, a lap apart). */
+.tr-lap { animation: tr-lap var(--ms, 9000ms) linear infinite; }
+@keyframes tr-lap { to { transform: translateX(var(--lap)); } }
+
+/* The DevFest shapes adrift behind a quiet scene: slow, there and back, each on its own clock (parts/Shapes.tsx). */
+.sh-drift { animation: sh-drift var(--ms, 20000ms) ease-in-out var(--d, 0ms) infinite alternate; }
+@keyframes sh-drift { to { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); } }
+
+/* The shapes in depth (parts/Depth.tsx): a crossing, left to right and round again, and a slow bob. */
+.dp-cross { animation: dp-cross var(--ms, 60000ms) linear var(--d, 0ms) infinite; }
+@keyframes dp-cross { to { transform: translateX(var(--span)); } }
+.dp-bob { animation: dp-bob var(--bob-ms, 8000ms) ease-in-out infinite alternate; }
+@keyframes dp-bob { from { transform: translateY(calc(-1 * var(--bob))); } to { transform: translateY(var(--bob)); } }
+
+/* ---- calm ---- */
+html[data-calm] .m-rise, html[data-calm] .m-slam, html[data-calm] .m-pop, html[data-calm] .m-grow, html[data-calm] .m-drop {
+  animation-name: m-fade; animation-duration: 320ms; animation-timing-function: ease-out;
+}
+html[data-calm] .m-draw, html[data-calm] .ss-ground, html[data-calm] .tr-arrive, html[data-calm] .tr-run, html[data-calm] .sh-drift { animation: none; }
+html[data-calm] .m-ripple { display: none; }

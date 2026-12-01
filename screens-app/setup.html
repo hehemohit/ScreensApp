@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+  <title>CCD Pune Screens: set up</title>
+  <!--
+    The set-up window (Claude Design, 21 Oct: "Two things to type, and a
+    screen that says who it is"): the only two things that matter, as numbered
+    steps that turn green; everything else folds into one "Leave as they are"
+    line. Check with AMS answers in a sentence; Save stays faint until it has.
+  -->
+  <style>
+    :root { --ink: #f0f0f0; --ink-2: #b8b8b8; --ink-3: #8a8a8a; --line: #3a3a3a; --paper: #1e1e1e; --surface: #262626; --green: #34a853; --green-bg: rgba(52,168,83,0.16); --red: #ea4335; --red-bg: rgba(234,67,53,0.16); --amber: #f9ab00; --amber-bg: rgba(249,171,0,0.16); --blue: #4285f4; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 "Google Sans", "Outfit", system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+    main { padding: 22px 24px 18px; display: grid; gap: 14px; }
+    h1 { margin: 0; font: 700 26px/1.05 "Google Sans", "Outfit", system-ui, sans-serif; letter-spacing: -0.025em; }
+    p { margin: 0; color: var(--ink-2); }
+    .brand-bar { display: flex; align-items: center; gap: 10px; }
+    .four-bar { display: flex; gap: 6px; height: 8px; width: 120px; margin-left: auto; }
+    .four-bar i { flex: 1; border-radius: 999px; border: 1.5px solid var(--ink); display: block; }
+    .step { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--surface); border: 2px solid var(--ink); }
+    .step[data-done] { border-color: var(--line); }
+    .step[hidden] { display: none; }
+    .step h2 { margin: 0; display: flex; align-items: center; gap: 10px; font: 700 16px/1.2 system-ui, sans-serif; }
+    .step h2 i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font: 700 12px/1 system-ui; font-style: normal; flex: none; }
+    .step[data-done] h2 i { background: var(--green); color: #1e1e1e; }
+    .step small { color: var(--ink-2); font-size: 12px; }
+    #pin { font: 600 26px/1 ui-monospace, "IBM Plex Mono", monospace; letter-spacing: 0.3em; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); width: 100%; }
+    #pin::placeholder { font: 400 16px/1 system-ui, sans-serif; letter-spacing: 0; color: var(--ink-3); }
+    #pin[data-wrong] { border-color: var(--red); }
+    .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .tiles button { display: grid; justify-items: center; gap: 8px; padding: 12px 4px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font: 600 12px/1.2 system-ui, sans-serif; cursor: pointer; }
+    .tiles button[aria-checked="true"] { background: var(--amber); border-color: var(--ink); color: #1e1e1e; }
+    .tiles b { display: block; border: 2px solid currentColor; border-radius: 3px; }
+    .else { display: grid; gap: 10px; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: 16px; background: var(--surface); }
+    .else summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+    .else summary::-webkit-details-marker { display: none; }
+    .else summary b { display: block; font-size: 13px; }
+    .else summary span { color: var(--ink-2); font-size: 12px; }
+    .else summary em { font-style: normal; font-weight: 700; color: var(--amber); font-size: 12px; align-self: center; }
+    label { display: grid; gap: 6px; font-weight: 600; }
+    label small { font-weight: 400; color: var(--ink-2); }
+    input[type=text], select { font: inherit; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); width: 100%; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    #said { display: none; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; font-weight: 600; border: 1.5px solid var(--line); }
+    #said[data-kind] { display: flex; }
+    #said i { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; background: currentColor; }
+    #said[data-kind="ok"] { background: var(--green-bg); color: var(--green); }
+    #said[data-kind="no-pin"], #said[data-kind="asking"] { background: var(--amber-bg); color: var(--amber); }
+    #said[data-kind="wrong-pin"], #said[data-kind="no-ams"], #said[data-kind="other"], #said[data-kind="form"] { background: var(--red-bg); color: var(--red); }
+    .acts button { font: 700 14px/1 system-ui, sans-serif; height: 44px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+    .acts button.go { background: var(--amber); border-color: var(--ink); color: #1e1e1e; }
+    .acts button.go:not([data-ready]) { background: var(--surface); border-color: var(--line); color: var(--ink-3); }
+    .keys { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 14px; justify-content: start; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 12px; }
+    kbd { font: 600 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; background: var(--surface); color: var(--ink); margin-right: 6px; }
+  </style>
+</head>
+<body>
+<main>
+  <div style="display:grid;gap:8px;">
+    <div class="brand-bar">
+      <svg viewBox="0 0 120 80" width="38" height="25" aria-hidden="true"><path d="M30 70 H95 A20 20 0 0 0 95 30 A25 25 0 0 0 48 22 A18 18 0 0 0 30 34 A18 18 0 0 0 30 70 Z" fill="#4285f4" stroke="#f0f0f0" stroke-width="4" stroke-linejoin="round"/></svg>
+      <h1>Cloud Community Day 2026 · Pune</h1>
+      <div class="four-bar" aria-hidden="true"><i style="background:#4285f4"></i><i style="background:#34a853"></i><i style="background:#f9ab00"></i><i style="background:#ea4335"></i></div>
+    </div>
+    <p>Pick a screen to run with the built-in local backend (no PIN needed). Control on Screen 1, live output on Screen 2.</p>
+  </div>
+
+  <section class="step" id="step1" hidden>
+    <h2><i id="n1">1</i>Remote AMS PIN (optional)</h2>
+    <input type="text" id="pin" inputmode="numeric" autocomplete="off" maxlength="6" spellcheck="false" placeholder="6 digits (only for remote AMS)" aria-label="The screens' PIN" />
+    <small>Only required if connecting to an external remote AMS server.</small>
+  </section>
+
+  <section class="step" id="step2">
+    <h2><i id="n2">1</i>What is this machine?</h2>
+    <div class="tiles" role="radiogroup" aria-label="What is this machine?">
+      <button type="button" role="radio" data-screen="wall" aria-checked="false"><b style="width:38px;height:13px"></b>LED wall</button>
+      <button type="button" role="radio" data-screen="tv" aria-checked="false"><b style="width:30px;height:17px"></b>LED TVs</button>
+      <button type="button" role="radio" data-screen="speaker" aria-checked="false"><b style="width:30px;height:17px;border-radius:2px 2px 6px 6px"></b>speaker’s screen</button>
+      <button type="button" role="radio" data-screen="podium" aria-checked="false"><b style="width:13px;height:22px"></b>podium</button>
+      <button type="button" role="radio" data-screen="welcome" aria-checked="false"><b style="width:34px;height:12px;border-radius:2px"></b>Train Welcome</button>
+      <button type="button" role="radio" data-screen="console" aria-checked="false"><b style="width:28px;height:17px;border-bottom-width:5px"></b>console</button>
+    </div>
+    <small id="consoleNote" hidden>The console needs no PIN: it asks for an AMS sign-in that runs the stage.</small>
+  </section>
+  <section class="step" id="stepCard" hidden>
+    <h2><i>3</i>The capture card</h2>
+    <select id="capture" aria-label="The capture card"></select>
+    <small>The card the presentation laptop comes in on. With only one camera on this machine, that one is it.</small>
+  </section>
+
+  <details class="else">
+    <summary><span><b>Everything else</b><span id="elseLine">AMS address, start in Preview, draw on display 1, controls address, calm. Leave as they are.</span></span><em>Show</em></summary>
+    <label>AMS address <small>Defaults to local AMS at http://127.0.0.1:4314 for Screen 1 → Screen 2 control.</small>
+      <input type="text" id="ams" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:4314" />
+    </label>
+    <div class="row">
+      <label class="row" style="font-weight:400"><input type="radio" name="mode" value="preview" checked /> Start in Preview</label>
+      <label class="row" style="font-weight:400"><input type="radio" name="mode" value="live" /> Start Live</label>
+    </div>
+    <label>Draw it on <select id="display"></select></label>
+    <label class="row" style="font-weight:400"><input type="checkbox" id="dualConsole" checked /> Dual-display local mode: open Console on Screen 1 alongside the stage output</label>
+    <label>Controls address <small>AMS's own console address, which the console in this app speaks as. Leave empty to work it out from the AMS address.</small>
+      <input type="text" id="controls" spellcheck="false" autocomplete="off" placeholder="(worked out from the AMS address)" />
+    </label>
+    <label class="row" style="font-weight:400"><input type="checkbox" id="calm" /> Calm: fades for every move, for a machine that stutters</label>
+  </details>
+
+  <div id="said" role="status"><i aria-hidden="true"></i><span id="saidText"></span></div>
+
+  <div class="row acts">
+    <button id="test" type="button">Check with AMS</button>
+    <button id="go" class="go" type="button">Save and start</button>
+  </div>
+
+  <div class="keys">
+    <span><kbd>Ctrl Shift C</kbd>the console</span><span><kbd>Ctrl Shift L</kbd>go live</span><span><kbd>Ctrl Shift P</kbd>preview</span>
+    <span><kbd>Ctrl Shift S</kbd>this set-up</span><span><kbd>Ctrl Shift R</kbd>reload</span><span><kbd>Ctrl Shift Q</kbd>quit</span>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let screenId = '';
+  let checked = false;
+  const mode = () => document.querySelector('input[name=mode]:checked')?.value ?? 'preview';
+  const read = () => ({ pin: $('pin').value, screen: screenId, ams: $('ams').value, controls: $('controls').value, mode: mode(), display: $('display').value, calm: $('calm').checked, dualConsole: $('dualConsole').checked, capture: $('capture').value });
+  let wantedCard = '';
+  /** The wall's capture card (22 Oct): this machine's cameras, by name. Asking for one for a moment is what lets their names be read. */
+  const cards = async () => {
+    const sel = $('capture');
+    sel.textContent = '';
+    try { const s = await navigator.mediaDevices.getUserMedia({ video: true }); s.getTracks().forEach((t) => t.stop()); } catch { /* their names may stay hidden */ }
+    const cams = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput' && d.label);
+    // Two cameras or more: nothing chosen until somebody picks, so a webcam is never saved as the card by default.
+    for (const o of await window.setup.cards(cams.map((c) => c.label), wantedCard)) sel.append(new Option(o.text, o.value, o.selected, o.selected));
+  };
+  const said = (kind, text) => {
+    if (!kind) { $('said').removeAttribute('data-kind'); return; }
+    $('said').dataset.kind = kind; $('saidText').textContent = text;
+  };
+  /** The steps: ticked once AMS has said yes; the PIN's box red when AMS said it is not the PIN. */
+  const mark = (kind) => {
+    checked = kind === 'ok';
+    for (const [n, done] of [['1', checked], ['2', checked]]) {
+      const step = $(`step${n}`), num = $(`n${n}`);
+      if (done) { step.dataset.done = ''; num.textContent = '✓'; } else { delete step.dataset.done; num.textContent = n; }
+    }
+    if (kind === 'wrong-pin') $('pin').dataset.wrong = ''; else delete $('pin').dataset.wrong;
+    const remoteAms = $('ams').value.trim() && !$('ams').value.includes('127.0.0.1') && !$('ams').value.includes('localhost');
+    if (checked || (screenId && !remoteAms)) $('go').dataset.ready = ''; else delete $('go').dataset.ready;
+  };
+  const pick = (id) => {
+    screenId = id;
+    for (const b of document.querySelectorAll('.tiles button')) b.setAttribute('aria-checked', String(b.dataset.screen === id));
+    const remoteAms = $('ams').value.trim() && !$('ams').value.includes('127.0.0.1') && !$('ams').value.includes('localhost');
+    $('step1').hidden = id === 'console' || !remoteAms;
+    $('consoleNote').hidden = id !== 'console';
+    $('stepCard').hidden = id !== 'wall';
+    if (id) $('go').dataset.ready = ''; else delete $('go').dataset.ready;
+    if (id === 'wall') void cards();
+  };
+  for (const b of document.querySelectorAll('.tiles button')) b.onclick = () => { pick(b.dataset.screen); mark(''); said(''); };
+  $('ams').oninput = () => { pick(screenId); mark(''); said(''); };
+  $('pin').oninput = () => { mark(''); said(''); };
+  const summary = () => {
+    const d = $('display').selectedIndex + 1 || 1;
+    $('elseLine').textContent = `AMS address, start in ${mode() === 'live' ? 'Live' : 'Preview'}, draw on display ${d}, controls address, calm. Leave as they are.`;
+  };
+  for (const el of document.querySelectorAll('input[name=mode], #display')) el.onchange = summary;
+
+  window.setup.load().then(({ saved, displays }) => {
+    $('pin').value = saved.pin ?? '';
+    wantedCard = saved.capture ?? '';
+    pick(saved.screen ?? '');
+    $('ams').value = saved.ams ?? '';
+    $('controls').value = saved.controls ?? '';
+    for (const r of document.querySelectorAll('input[name=mode]')) r.checked = r.value === (saved.mode === 'live' ? 'live' : 'preview');
+    $('calm').checked = !!saved.calm;
+    $('dualConsole').checked = saved.dualConsole !== false;
+    for (const d of displays) {
+      const o = document.createElement('option');
+      o.value = d.id;
+      o.textContent = `${d.label || 'Display'}: ${d.width} × ${d.height}${d.scale !== 1 ? ` at ${d.scale}×` : ''}${d.primary ? ' (Screen 1 · Control)' : ' (Extended · Stage Output)'}`;
+      if (saved.display?.id === d.id || (!saved.display && d.primary)) o.selected = true;
+      $('display').append(o);
+    }
+    summary();
+  });
+
+  $('test').onclick = async () => { said('asking', 'Asking AMS…'); const r = await window.setup.test(read()); said(r.kind ?? (r.ok ? 'ok' : 'other'), r.why); mark(r.kind ?? (r.ok ? 'ok' : 'other')); };
+  // Saving without a check still works -- the screen says what AMS answers -- but the button says which comes first.
+  $('go').onclick = async () => { const r = await window.setup.save(read()); if (!r.ok) said('form', r.why); };
+</script>
+</body>
+</html>

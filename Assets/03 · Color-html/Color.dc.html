@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>03 Color</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1e1e1e}
+a{color:#f0f0f0;text-decoration:none}a:hover{color:#f9ab00}
+</style>
+</helmet>
+<div style="width:1440px;height:1560px;box-sizing:border-box;background:#1e1e1e;color:#f0f0f0;font-family:'Google Sans','Outfit',sans-serif;padding:64px 80px;display:flex;flex-direction:column;gap:40px;">
+
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:40px;">
+    <div style="display:flex;flex-direction:column;gap:18px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <span style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;background:#f0f0f0;color:#1e1e1e;font-weight:700;font-size:18px;">03</span>
+        <h1 style="margin:0;font-weight:700;font-size:64px;line-height:.95;letter-spacing:-.035em;">Color</h1>
+      </div>
+      <p style="margin:0;max-width:760px;font-size:20px;line-height:1.5;color:#c8c8c8;text-wrap:pretty;">The core Google four on a Black 02 ground, with Off White for type and outlines. Each color has a job; Yellow is the one highlight.</p>
+    </div>
+    <span style="font-size:14px;color:#8a8a8a;padding-top:14px;white-space:nowrap;">Cloud Community Day 2026 · Brand guide</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;">
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:300px;box-sizing:border-box;border:3px solid #f0f0f0;border-radius:28px;padding:24px;background:#4285f4;color:#1e1e1e;">
+      <div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em;">Blue 500</span><span style="font-size:16px;font-weight:500;">#4285F4 · 66 133 244</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.35;font-weight:500;"><span>Cloud mark</span><span>Wada gate</span><span>Primary pill CTA</span><span>Track 01 · Main Stage</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:300px;box-sizing:border-box;border:3px solid #f0f0f0;border-radius:28px;padding:24px;background:#34a853;color:#1e1e1e;">
+      <div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em;">Green 500</span><span style="font-size:16px;font-weight:500;">#34A853 · 52 168 83</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.35;font-weight:500;"><span>Track 02 · Workshops</span><span>"Venue revealed" tag</span><span>Venue headline</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:300px;box-sizing:border-box;border:3px solid #f0f0f0;border-radius:28px;padding:24px;background:#f9ab00;color:#1e1e1e;">
+      <div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em;">Yellow 600</span><span style="font-size:16px;font-weight:500;">#F9AB00 · 249 171 0</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.35;font-weight:500;"><span>The highlight: one word or line</span><span>Status tags · "Tickets"</span><span>Hover, selection, active state</span><span>Wada flag</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:300px;box-sizing:border-box;border:3px solid #f0f0f0;border-radius:28px;padding:24px;background:#ea4335;color:#1e1e1e;">
+      <div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em;">Red 500</span><span style="font-size:16px;font-weight:500;">#EA4335 · 234 67 53</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.35;font-weight:500;"><span>Call for speakers</span><span>Calendar card header</span><span>Last pill in the bar</span></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <span style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#b8b8b8;">Neutrals</span>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;">
+      <sc-for list="{{ neutrals }}" as="n" hint-placeholder-count="7">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="{{ n.chip }}"></div>
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <span style="font-size:16px;font-weight:600;">{{ n.name }}</span>
+            <span style="font-size:14px;color:#b8b8b8;">{{ n.hex }}</span>
+            <span style="font-size:14px;line-height:1.35;color:#8a8a8a;">{{ n.use }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;">
+    <div style="display:flex;flex-direction:column;gap:18px;border:2px solid #3a3a3a;border-radius:28px;padding:32px;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#b8b8b8;">Text on color</span>
+        <span style="font-size:16px;line-height:1.45;color:#c8c8c8;">Black 02 is the default text on every core color. Off White works on Blue and Red only at 24 px and up.</span>
+      </div>
+      <div style="display:flex;flex-direction:column;">
+        <sc-for list="{{ onColor }}" as="r" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 80px 120px;align-items:center;gap:16px;padding:10px 0;border-top:1px solid #3a3a3a;">
+            <span style="{{ r.sample }}">Aa Pune</span>
+            <span style="font-size:15px;color:#c8c8c8;">{{ r.pair }}</span>
+            <span style="font-size:15px;font-weight:600;">{{ r.ratio }}</span>
+            <span style="{{ r.badge }}">{{ r.verdict }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px;border:2px solid #3a3a3a;border-radius:28px;padding:32px;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#b8b8b8;">Color on Black 02</span>
+        <span style="font-size:16px;line-height:1.45;color:#c8c8c8;">For accent words and tags on the dark ground. Yellow reads best, which is why it is the highlight.</span>
+      </div>
+      <div style="display:flex;flex-direction:column;">
+        <sc-for list="{{ onDark }}" as="r" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 80px 120px;align-items:center;gap:16px;padding:10px 0;border-top:1px solid #3a3a3a;">
+            <span style="{{ r.sample }}">Aa Pune</span>
+            <span style="font-size:15px;color:#c8c8c8;">{{ r.pair }}</span>
+            <span style="font-size:15px;font-weight:600;">{{ r.ratio }}</span>
+            <span style="{{ r.badge }}">{{ r.verdict }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:stretch;">
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:20px;border:3px solid #f0f0f0;border-radius:28px;padding:28px;background:#1e1e1e;">
+      <span style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#b8b8b8;">Dark · primary</span>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;color:#c8c8c8;"><span>Ground #1E1E1E</span><span>Type + outlines #F0F0F0</span><span>Year pill fill #F0F0F0</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:space-between;gap:20px;border-radius:28px;padding:28px;background:#f0f0f0;color:#1e1e1e;">
+      <span style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#5a5a5a;">Light · secondary</span>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;color:#3a3a3a;"><span>Ground #F0F0F0</span><span>Type + outlines #1E1E1E</span><span>Year pill fill #FFFFFF</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 4px;">
+      <span style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#b8b8b8;">Rules</span>
+      <span style="font-size:16px;line-height:1.45;color:#c8c8c8;">Swap only the two neutrals between themes. The core four never change.</span>
+      <span style="font-size:16px;line-height:1.45;color:#c8c8c8;">One Yellow highlight per layout. Use color as solid fills with an outline, never as gradients.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const chip = (bg, line) => ({ height: 96, borderRadius: 18, background: bg, border: '2px solid ' + (line || '#3a3a3a'), boxSizing: 'border-box' });
+    const neutrals = [
+      ['Black 02', '#1E1E1E', 'Ground', '#1e1e1e', '#f0f0f0'],
+      ['Surface', '#262626', 'Cards, image slots', '#262626'],
+      ['Divider', '#3A3A3A', 'Rules, card borders', '#3a3a3a'],
+      ['Label', '#8A8A8A', 'Uppercase labels on ground', '#8a8a8a'],
+      ['Caption', '#B8B8B8', 'Roles, meta, labels on Surface', '#b8b8b8'],
+      ['Body', '#C8C8C8', 'Paragraph text', '#c8c8c8'],
+      ['Off White', '#F0F0F0', 'Type, outlines', '#f0f0f0'],
+    ].map(([name, hex, use, bg, line]) => ({ name, hex, use, chip: chip(bg, line) }));
+    const badge = ok => ({ justifySelf: 'start', fontSize: 13, fontWeight: 600, lineHeight: 1, padding: '6px 10px', borderRadius: 999, border: '2px solid #f0f0f0', background: ok === 'y' ? '#34a853' : ok === 'l' ? '#f9ab00' : '#1e1e1e', color: ok === 'n' ? '#f0f0f0' : '#1e1e1e' });
+    const verdictOf = ok => ok === 'y' ? 'Any size' : ok === 'l' ? '24 px +' : 'Avoid';
+    const sample = (bg, fg) => ({ fontSize: 20, fontWeight: 700, letterSpacing: '-.02em', padding: '8px 14px', borderRadius: 12, background: bg, color: fg, border: '2px solid #3a3a3a', justifySelf: 'start' });
+    const onColor = [
+      ['#4285f4', '#1e1e1e', 'Black 02 on Blue', '4.7:1', 'y'],
+      ['#34a853', '#1e1e1e', 'Black 02 on Green', '5.5:1', 'y'],
+      ['#f9ab00', '#1e1e1e', 'Black 02 on Yellow', '8.6:1', 'y'],
+      ['#ea4335', '#1e1e1e', 'Black 02 on Red', '4.3:1', 'l'],
+      ['#4285f4', '#f0f0f0', 'Off White on Blue', '3.1:1', 'l'],
+      ['#34a853', '#f0f0f0', 'Off White on Green', '2.7:1', 'n'],
+    ].map(([bg, fg, pair, ratio, ok]) => ({ pair, ratio, verdict: verdictOf(ok), sample: sample(bg, fg), badge: badge(ok) }));
+    const onDark = [
+      ['#f9ab00', 'Yellow on Black 02', '8.6:1', 'y'],
+      ['#34a853', 'Green on Black 02', '5.5:1', 'y'],
+      ['#4285f4', 'Blue on Black 02', '4.7:1', 'y'],
+      ['#ea4335', 'Red on Black 02', '4.3:1', 'l'],
+      ['#8a8a8a', 'Label on Black 02', '4.8:1', 'y'],
+      ['#8a8a8a', 'Label on Surface', '4.4:1', 'l'],
+    ].map(([fg, pair, ratio, ok], i) => ({ pair, ratio, verdict: verdictOf(ok), sample: sample(i === 5 ? '#262626' : '#1e1e1e', fg), badge: badge(ok) }));
+    return { neutrals, onColor, onDark };
+  }
+}
+</script>
+</body>
+</html>

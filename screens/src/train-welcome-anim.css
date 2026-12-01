@@ -1,0 +1,525 @@
+/* Demo Animation Screen (DevFest Gandhinagar 2026) */
+/* 14-second continuous cinematic camera loop:
+   - Phase 1 (0% - 44%): High-speed tracking shot - camera brought DOWN to train body level.
+     Front nose locked in DEAD CENTER.
+     Dual alternating electric grid SVGs create rapid Shinkansen parallax motion!
+     Speed streaks stream backward (Right -> Left).
+   - Phase 2 (44% - 58%): Smooth cinematic crane pull-out to wide view.
+   - Phase 3 (58% - 76%): Full 3840px wide reveal - DevFest Gandhinagar logo in center, normal single SVG wire grid, Train 1 finishes pass and exits.
+   - Phase 4 (76% - 86%): Clean separation - Train 1 is completely off-screen before Train 2 enters.
+   - Phase 5 (86% - 100%): Single smooth fluid crane swoop directly onto the oncoming nose of Train 2.
+*/
+
+:root {
+  --da-duration: 14s;
+  --da-lap: 6400px;
+}
+
+.da-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ground, #fafafa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.da-canvas {
+  position: relative;
+  width: 3840px;
+  height: 1152px;
+  overflow: hidden;
+  background: #fbfbfa;
+  transform-origin: center center;
+}
+
+/* Camera rig: centered at 74% vertically (train body & wheels level) */
+.da-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 74%;
+  animation: da-camera-cinematic var(--da-duration) linear infinite;
+  will-change: transform;
+}
+
+@keyframes da-camera-cinematic {
+  /* Phase 1: Front nose is locked in DEAD CENTER from start all the way to the right end (linear tracking) */
+  0% {
+    transform: scale(2.0) translate(920px, 0);
+    animation-timing-function: linear;
+  }
+  44% {
+    transform: scale(2.0) translate(-1900px, 0);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.25, 1);
+  }
+  /* Phase 2: Smooth cinematic pull-out to wide */
+  58% {
+    transform: scale(1.0) translate(0, 0);
+    animation-timing-function: linear;
+  }
+  /* Phase 3 & 4: Full wide reveal - logo in center, Train 1 completely exits */
+  76% {
+    transform: scale(1.0) translate(0, 0);
+    animation-timing-function: linear;
+  }
+  86% {
+    transform: scale(1.0) translate(0, 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  /* Phase 5: ONE single, smooth, fluid crane swoop directly onto the oncoming nose */
+  100% {
+    transform: scale(2.0) translate(920px, 0);
+  }
+}
+
+/* Subtle, organic camera float & vehicle rumble during zoomed-in tracking (0% - 44%) */
+.da-camera-shake {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 74%;
+  animation: da-camera-shake var(--da-duration) ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes da-camera-shake {
+  /* Phase 1: Zoomed-in tracking shot (0% - 44%)
+     Gentle organic micro-drifts (±2px to ±5px, ±0.06deg tilt)
+     Spaced smoothly every ~400ms for a natural chase-cam feel with ZERO harsh jitter
+  */
+  0% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  3% {
+    transform: translate(3px, -3px) rotate(0.05deg);
+  }
+  6% {
+    transform: translate(-3px, 2px) rotate(-0.06deg);
+  }
+  9% {
+    transform: translate(2px, 4px) rotate(0.04deg);
+  }
+  12% {
+    transform: translate(-4px, -2px) rotate(-0.05deg);
+  }
+  15% {
+    transform: translate(3px, 2px) rotate(0.06deg);
+  }
+  18% {
+    transform: translate(-2px, -3px) rotate(-0.04deg);
+  }
+  21% {
+    transform: translate(3px, 2px) rotate(0.06deg);
+  }
+  24% {
+    transform: translate(-3px, -2px) rotate(-0.05deg);
+  }
+  27% {
+    transform: translate(2px, 3px) rotate(0.04deg);
+  }
+  30% {
+    transform: translate(-3px, 2px) rotate(-0.05deg);
+  }
+  33% {
+    transform: translate(3px, -2px) rotate(0.05deg);
+  }
+  36% {
+    transform: translate(-2px, 3px) rotate(-0.04deg);
+  }
+  39% {
+    transform: translate(2px, -2px) rotate(0.04deg);
+  }
+  42% {
+    transform: translate(-1px, 1px) rotate(-0.02deg);
+  }
+  /* Phase 2: Train reaches end, camera begins pull-out - smooth settle to completely still */
+  44% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  /* Phase 3 & 4: Wide reveal - 100% stable, rock-solid framing */
+  45%, 84% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  /* Phase 5: Smooth swoop back in onto Train 2 */
+  88% {
+    transform: translate(1px, -2px) rotate(0.02deg);
+  }
+  92% {
+    transform: translate(-2px, 2px) rotate(-0.04deg);
+  }
+  96% {
+    transform: translate(2px, -1px) rotate(0.04deg);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+}
+
+/* Continuous linear train lap: 100% constant speed, zero stutter, zero reset jump */
+.da-train-lap {
+  position: absolute;
+  will-change: transform;
+  animation: da-train-linear var(--da-duration) linear infinite;
+  opacity: 1;
+}
+
+@keyframes da-train-linear {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--da-lap));
+  }
+}
+
+/* Continuous linear electric grid wire lap: opposite direction of the train (Right -> Left) */
+.da-grid-lap {
+  position: absolute;
+  will-change: transform;
+  animation: da-grid-linear var(--da-grid-duration, 7s) linear infinite;
+  opacity: 1;
+}
+
+@keyframes da-grid-linear {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-1 * var(--da-grid-lap)));
+  }
+}
+
+/* DevFest Gandhinagar Hero Logo: signature blast arrival and animated closing */
+.da-logo {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+}
+
+/* Vector transform origins for SVG internal elements */
+.da-bl-l,
+.da-bl-r,
+.da-bl-word,
+.da-bl-pill,
+.da-bl-place,
+.da-bl-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-duration: var(--da-duration);
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* 1. Left Brace: swings in dynamically, clashes past center, rebounds, breathes, recoils on exit */
+.da-bl-l {
+  animation-name: da-bl-l-cycle;
+}
+
+@keyframes da-bl-l-cycle {
+  0%, 45% {
+    opacity: 0;
+    transform: translateX(-320px) rotate(-45deg);
+  }
+  46% {
+    opacity: 1;
+    transform: translateX(-260px) rotate(-40deg);
+  }
+  50% {
+    transform: translateX(145px) rotate(12deg);
+  }
+  52.5% {
+    transform: translateX(-14px) rotate(-4deg);
+  }
+  55% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  /* Subtle breathing during wide stage hold */
+  63% {
+    transform: rotate(-3deg);
+  }
+  68% {
+    transform: rotate(0deg);
+  }
+  73% {
+    transform: rotate(-3deg);
+  }
+  76% {
+    transform: rotate(0deg);
+    opacity: 1;
+  }
+  /* Animated exit / closing */
+  78% {
+    transform: translateX(30px) rotate(8deg);
+  }
+  81% {
+    transform: translateX(-160px) rotate(-25deg);
+    opacity: 0.8;
+  }
+  83.5% {
+    transform: translateX(-350px) rotate(-50deg);
+    opacity: 0;
+  }
+  84%, 100% {
+    opacity: 0;
+    transform: translateX(-350px) rotate(-50deg);
+  }
+}
+
+/* 2. Right Brace: swings in from right, clashes past center, rebounds, breathes, recoils on exit */
+.da-bl-r {
+  animation-name: da-bl-r-cycle;
+}
+
+@keyframes da-bl-r-cycle {
+  0%, 45% {
+    opacity: 0;
+    transform: translateX(320px) rotate(45deg);
+  }
+  46% {
+    opacity: 1;
+    transform: translateX(260px) rotate(40deg);
+  }
+  50% {
+    transform: translateX(-145px) rotate(-12deg);
+  }
+  52.5% {
+    transform: translateX(14px) rotate(4deg);
+  }
+  55% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  /* Subtle breathing during wide stage hold */
+  63% {
+    transform: rotate(3deg);
+  }
+  68% {
+    transform: rotate(0deg);
+  }
+  73% {
+    transform: rotate(3deg);
+  }
+  76% {
+    transform: rotate(0deg);
+    opacity: 1;
+  }
+  /* Animated exit / closing */
+  78% {
+    transform: translateX(-30px) rotate(-8deg);
+  }
+  81% {
+    transform: translateX(160px) rotate(25deg);
+    opacity: 0.8;
+  }
+  83.5% {
+    transform: translateX(350px) rotate(50deg);
+    opacity: 0;
+  }
+  84%, 100% {
+    opacity: 0;
+    transform: translateX(350px) rotate(50deg);
+  }
+}
+
+/* 3. Burst: Dandiya yellow rays burst outward on brace clash */
+.da-bl-burst {
+  animation-name: da-bl-burst-cycle;
+}
+
+@keyframes da-bl-burst-cycle {
+  0%, 49.5% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  53.5% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+  54%, 100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* 4. Wordmark: Slams in on clash, settles, compress-pops on exit */
+.da-bl-word {
+  animation-name: da-bl-word-cycle;
+}
+
+@keyframes da-bl-word-cycle {
+  0%, 50.5% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+  51% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  53.5% {
+    transform: scale(0.97);
+  }
+  55.5% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  76% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  /* Animated exit */
+  78% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  81% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  83% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  84%, 100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* 5. Pill: Springs open horizontally, snaps shut on exit */
+.da-bl-pill {
+  animation-name: da-bl-pill-cycle;
+}
+
+@keyframes da-bl-pill-cycle {
+  0%, 52% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  52.5% {
+    opacity: 1;
+    transform: scaleX(0.1);
+  }
+  55% {
+    transform: scaleX(1.08);
+  }
+  57% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  76% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  /* Animated exit: snaps shut */
+  78% {
+    transform: scaleX(1.04);
+    opacity: 1;
+  }
+  80.5% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  81%, 100% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+/* 6. Place: Gandhi Nagar calligraphy text fades in inside pill, fades out before pill snaps shut */
+.da-bl-place {
+  animation-name: da-bl-place-cycle;
+}
+
+@keyframes da-bl-place-cycle {
+  0%, 54% {
+    opacity: 0;
+  }
+  56.5% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0;
+  }
+  79%, 100% {
+    opacity: 0;
+  }
+}
+
+
+/* Kinetic horizontal speed lines - Moving RIGHT to LEFT (opposite to train direction)
+   Opacity is high during zoomed-in tracking, fading down during wide reveal */
+.da-speed-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 15;
+  animation: da-speed-lines-fade var(--da-duration) ease-in-out infinite;
+}
+
+@keyframes da-speed-lines-fade {
+  /* High opacity during zoomed-in tracking shot (0% - 44%) */
+  0%, 44% {
+    opacity: 1;
+  }
+  /* Smoothly decrease opacity during zoom-out pull-back */
+  56% {
+    opacity: 0.12;
+  }
+  /* Kept very subtle during wide stage reveal (58% - 84%) */
+  76%, 84% {
+    opacity: 0.12;
+  }
+  /* Smoothly increase back to full opacity as camera zooms back in onto Train 2 */
+  100% {
+    opacity: 1;
+  }
+}
+
+.da-line {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(270deg, transparent, rgba(66, 133, 244, 0.7), rgba(244, 180, 0, 0.8), transparent);
+  border-radius: 2px;
+  animation: da-streak-run 1.0s linear infinite;
+}
+
+@keyframes da-streak-run {
+  from {
+    transform: translateX(4400px);
+  }
+  to {
+    transform: translateX(-600px);
+  }
+}
+
+/* Calm mode: pause animations */
+html[data-calm] .da-camera,
+html[data-calm] .da-camera-shake,
+html[data-calm] .da-train-lap,
+html[data-calm] .da-grid-lap,
+html[data-calm] .da-speed-lines,
+html[data-calm] .da-logo,
+html[data-calm] .da-line,
+html[data-calm] .da-bl-l,
+html[data-calm] .da-bl-r,
+html[data-calm] .da-bl-word,
+html[data-calm] .da-bl-pill,
+html[data-calm] .da-bl-place,
+html[data-calm] .da-bl-burst {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}

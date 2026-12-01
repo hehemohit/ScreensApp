@@ -1,0 +1,53 @@
+# Dependencies
+**/node_modules/
+
+# Build & bundle outputs
+**/dist/
+console-dist/
+screens/dist/
+screens-app/dist/
+screens-app/release/
+screens-app/out/
+screens-app/sound/
+screens/public/fonts/
+
+# Electron Builder / packaged binaries
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.AppImage
+*.deb
+*.rpm
+*.asar
+*.blockmap
+
+# Vite / TypeScript / caches
+.vite/
+.vite-temp/
+*.tsbuildinfo
+
+# Logs & runtime state
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+ccd-pune-stage.json
+
+# Environment & local overrides
+.env
+.env.*
+!.env.example
+
+# Backup & scratch files
+*.backup.*
+*.bak
+*.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

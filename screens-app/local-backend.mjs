@@ -1,0 +1,374 @@
+// Built-in local backend for CCD Pune Screens: replaces Postgres + external AMS
+// so Screen 1 (Console) drives Screen 2 (Stage Output) locally with zero PIN
+// or login required.
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Server } from 'socket.io';
+import {
+  INITIAL_STAGE,
+  SCREEN_IDS,
+  applyPress,
+  buildCues,
+  readPress,
+  slideWindow,
+} from './stage-rules.mjs';
+
+function defaultScreens() {
+  const mk = (id, width, height) => ({
+    id,
+    width,
+    height,
+    aspect: '16:9',
+    seam_x: 0,
+    slide: slideWindow(width, height),
+    slide_set: false,
+    last_seen: null,
+  });
+  return {
+    wall: mk('wall', 3840, 1152),
+    ring: mk('ring', 4352, 512),
+    speaker: mk('speaker', 1920, 1080),
+    tv: mk('tv', 1920, 1080),
+    podium: mk('podium', 1080, 1920),
+  };
+}
+
+/** CCD Pune 2026 Main Stage schedule (Dec 6) anchored around today so countdowns and cues work out of the box. */
+function defaultSchedule() {
+  const day = new Date();
+  const at = (h, m) => {
+    const d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, 0, 0);
+    return d.toISOString();
+  };
+  const agenda = [
+    { slug: 'welcome-note', title: 'Welcome Note', start_at: at(10, 0), end_at: at(10, 20), session_type: 'talk' },
+    { slug: 'keynote', title: 'Keynote (Common)', start_at: at(10, 20), end_at: at(10, 50), session_type: 'talk' },
+    { slug: 'speaker-02', title: 'Speaker 02', start_at: at(10, 50), end_at: at(11, 20), session_type: 'talk' },
+    { slug: 'speaker-03', title: 'Speaker 03', start_at: at(11, 20), end_at: at(11, 50), session_type: 'talk' },
+    { slug: 'activity-buffer-1', title: 'Activity / Buffer (10 mins)', start_at: at(11, 50), end_at: at(12, 0), session_type: 'break' },
+    { slug: 'speaker-04', title: 'Speaker 04', start_at: at(12, 0), end_at: at(12, 30), session_type: 'talk' },
+    { slug: 'speaker-05', title: 'Speaker 05', start_at: at(12, 30), end_at: at(13, 0), session_type: 'talk' },
+    { slug: 'lunch', title: 'Lunch', start_at: at(13, 0), end_at: at(14, 0), session_type: 'break' },
+    { slug: 'speaker-06', title: 'Speaker 06', start_at: at(14, 0), end_at: at(14, 30), session_type: 'talk' },
+    { slug: 'speaker-07-lightning', title: 'Speaker 07 - Lightning', start_at: at(14, 30), end_at: at(14, 45), session_type: 'talk' },
+    { slug: 'speaker-08-lightning', title: 'Speaker 08 - Lightning', start_at: at(14, 45), end_at: at(15, 0), session_type: 'talk' },
+    { slug: 'activity-buffer-2', title: 'Activity / Buffer (10 mins)', start_at: at(15, 0), end_at: at(15, 0), session_type: 'break' },
+    { slug: 'speaker-09', title: 'Speaker 09', start_at: at(15, 0), end_at: at(15, 30), session_type: 'talk' },
+    { slug: 'panel-discussion', title: 'Panel Discussion (45 mins)', start_at: at(15, 30), end_at: at(16, 25), session_type: 'talk' },
+    { slug: 'end-note', title: 'End Note / Buffer / Photos + High Tea', start_at: at(16, 25), end_at: at(16, 50), session_type: 'talk' },
+  ];
+  const lineup = {
+    'welcome-note': { track: 'MAIN STAGE', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
+    keynote: { track: 'KEYNOTE', speakers: [{ name: 'Vijay (common)', role: 'Keynote Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-02': { track: 'MAIN STAGE', speakers: [{ name: 'Asmita', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-03': { track: 'MAIN STAGE', speakers: [{ name: 'Neel Shah', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-04': { track: 'MAIN STAGE', speakers: [{ name: 'Akshay', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-05': { track: 'MAIN STAGE', speakers: [{ name: 'Nakul', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-06': { track: 'MAIN STAGE', speakers: [{ name: 'Nikhilesh', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-07-lightning': { track: 'LIGHTNING', speakers: [{ name: 'Sanika', role: 'Lightning Talk', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-08-lightning': { track: 'LIGHTNING', speakers: [{ name: 'Chinmayi D S', role: 'Lightning Talk', company: 'CCD Pune 2026', photo: null }] },
+    'speaker-09': { track: 'MAIN STAGE', speakers: [{ name: 'Sayyed', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
+    'panel-discussion': { track: 'PANEL', speakers: [{ name: 'Panelists', role: '45 mins + Stage Setup', company: 'CCD Pune 2026', photo: null }] },
+    'end-note': { track: 'CLOSING', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
+  };
+  const partners = [
+    { name: 'Google For Developers', logo: null, tier: 'platinum' },
+    { name: 'GDG Cloud Pune', logo: null, tier: 'gold' },
+    { name: 'Pune Cloud Collective', logo: null, tier: 'gold' },
+    { name: 'Sahyadri Labs', logo: null, tier: 'silver' },
+    { name: 'Deccan Dev Podcast', logo: null, tier: 'podcast' },
+    { name: 'GDG Pune', logo: null, tier: 'partner-community' },
+    { name: 'Women Techmakers Pune', logo: null, tier: 'partner-community' },
+    { name: 'Cloud Native Pune', logo: null, tier: 'partner-community' },
+    { name: 'Flutter Pune', logo: null, tier: 'partner-community' },
+  ];
+  return { agenda, lineup, partners };
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
+      catch { resolve({}); }
+    });
+    req.on('error', () => resolve({}));
+  });
+}
+
+function sendJson(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, {
+    'content-type': 'application/json',
+    'cache-control': 'no-store',
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+  });
+  res.end(body);
+}
+
+/**
+ * Starts the built-in local stage backend on 127.0.0.1:port.
+ * Returns `{ port, url, close }`.
+ */
+export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
+  const stateFile = dataDir ? join(dataDir, 'ccd-pune-stage.json') : null;
+  const decksDir = dataDir ? join(dataDir, 'decks') : null;
+  if (dataDir) mkdirSync(dataDir, { recursive: true });
+
+  const seed = defaultSchedule();
+  let saved = {};
+  if (stateFile && existsSync(stateFile)) {
+    try { saved = JSON.parse(readFileSync(stateFile, 'utf8')); } catch { saved = {}; }
+  }
+  const customConfigFile = join(process.cwd(), '..', 'ccd-pune-config.json');
+  let custom = {};
+  if (existsSync(customConfigFile)) {
+    try { custom = JSON.parse(readFileSync(customConfigFile, 'utf8')); } catch { custom = {}; }
+  }
+
+  const SCHEDULE_VERSION = 2;
+  const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
+  const state = {
+    scheduleVersion: SCHEDULE_VERSION,
+    stage: { ...INITIAL_STAGE, ...(saved.stage ?? {}) },
+    version: Number(saved.version ?? 1),
+    screens: { ...defaultScreens(), ...(saved.screens ?? {}) },
+    agenda: custom.agenda ?? (hasCurrentSchedule ? saved.agenda : null) ?? seed.agenda,
+    lineup: custom.lineup ?? (hasCurrentSchedule ? saved.lineup : null) ?? seed.lineup,
+    partners: custom.partners ?? saved.partners ?? seed.partners,
+    questions: custom.questions ?? saved.questions ?? [],
+    polls: custom.polls ?? saved.polls ?? [],
+    nextPollId: Number(saved.nextPollId ?? 1),
+  };
+
+  const persist = () => {
+    if (!stateFile) return;
+    try { writeFileSync(stateFile, JSON.stringify(state, null, 2)); } catch { /* ignore */ }
+  };
+
+  const cues = () => buildCues(state.agenda);
+
+  const pollView = (id) => {
+    const p = state.polls.find((x) => x.id === id);
+    if (!p) return null;
+    const counts = Object.fromEntries(p.options.map((_, i) => [String(i), Number(p.counts?.[i] ?? 0)]));
+    return {
+      id: p.id,
+      question: p.question,
+      options: p.options,
+      state: p.state,
+      counts,
+      total: Object.values(counts).reduce((a, b) => a + b, 0),
+    };
+  };
+
+  const currentView = () => {
+    const st = state.stage;
+    const question = st.overlay?.kind === 'question'
+      ? state.questions.find((q) => q.id === st.overlay.id) ?? null
+      : null;
+    const poll = st.overlay?.kind === 'poll' ? pollView(st.overlay.id) : null;
+    return {
+      stage: st,
+      version: state.version,
+      screens: state.screens,
+      question,
+      poll,
+      now: new Date().toISOString(),
+    };
+  };
+
+  const currentBoard = () => ({
+    agenda: state.agenda,
+    lineup: state.lineup,
+    partners: state.partners,
+    on_board: 0,
+    stops_found: 0,
+    leaders: [],
+    game: { state: 'closed', players: 0, swaps: 0, points: 0, leaders: [] },
+    decks: {},
+    assets: '',
+  });
+
+  const me = { email: 'stage@ccdpune.local', name: 'CCD Pune Stage', gates: ['stage', 'qa', 'settings', 'sound'] };
+
+  let io;
+  const broadcast = () => {
+    if (!io) return;
+    io.emit('view', currentView());
+    io.emit('board', currentBoard());
+  };
+
+  const applyLocalPress = (raw) => {
+    const p = readPress(raw);
+    if (!p) return { ok: false, reason: 'Not a press' };
+    const now = Date.now();
+    let pressObj = p;
+    if (p.do === 'flag') pressObj = { do: 'flag', code: 'CCDPUNE' };
+    const applied = applyPress(state.stage, pressObj, cues(), now, now);
+    if (!applied.ok) return applied;
+    state.stage = applied.stage;
+    state.version += 1;
+    if (p.do === 'open-poll') {
+      const pl = state.polls.find((x) => x.id === p.id);
+      if (pl) pl.state = 'open';
+    } else if (p.do === 'close-poll') {
+      for (const pl of state.polls) if (pl.state === 'open') pl.state = 'closed';
+    }
+    persist();
+    broadcast();
+    return { ok: true, stage: state.stage, version: state.version };
+  };
+
+  const server = createServer(async (req, res) => {
+    if (req.method === 'OPTIONS') return sendJson(res, 200, { ok: true });
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    const path = url.pathname;
+
+    if (req.method === 'GET' && path === '/api/ams/health') return sendJson(res, 200, { ok: true });
+    if (req.method === 'GET' && path === '/api/ams/me') return sendJson(res, 200, me);
+    if (req.method === 'POST' && (path === '/api/ams/auth/app' || path === '/api/ams/auth/app/pin')) {
+      return sendJson(res, 200, { ...me, expires: new Date(Date.now() + 7 * 86400_000).toISOString(), token: 'local-stage-token' });
+    }
+    if (req.method === 'POST' && path === '/api/ams/auth/app/out') return sendJson(res, 200, { ok: true });
+
+    if (req.method === 'GET' && path === '/api/ams/screen/state') {
+      return sendJson(res, 200, { view: currentView(), board: currentBoard() });
+    }
+
+    if (req.method === 'GET' && path === '/api/ams/stage') {
+      const lineup = Object.fromEntries(
+        Object.entries(state.lineup).map(([slug, l]) => [slug, { speakers: l.speakers.map((s) => ({ name: s.name })) }]),
+      );
+      return sendJson(res, 200, {
+        stage: state.stage,
+        version: state.version,
+        cues: cues(),
+        screens: state.screens,
+        screens_url: 'app://screens',
+        decks: {},
+        agenda: state.agenda,
+        lineup,
+      });
+    }
+
+    if (req.method === 'POST' && path === '/api/ams/stage/press') {
+      const r = applyLocalPress(await readJsonBody(req));
+      return sendJson(res, r.ok ? 200 : 409, r.ok ? r : { error: r.reason });
+    }
+
+    if (req.method === 'POST' && path === '/api/ams/stage/screens') {
+      const b = await readJsonBody(req);
+      const id = b?.id;
+      if (!SCREEN_IDS.includes(id)) return sendJson(res, 422, { error: 'Unknown screen' });
+      const w = Number(b.width), h = Number(b.height);
+      if (!(w > 0 && h > 0)) return sendJson(res, 422, { error: 'Invalid dimensions' });
+      state.screens[id] = {
+        ...state.screens[id],
+        width: w,
+        height: h,
+        aspect: b.aspect === '4:3' ? '4:3' : '16:9',
+        seam_x: Number(b.seam_x ?? 0),
+        slide: b.slide ?? slideWindow(w, h),
+        slide_set: !!b.slide,
+      };
+      persist();
+      broadcast();
+      return sendJson(res, 200, { ok: true, screens: state.screens });
+    }
+
+    if (req.method === 'POST' && path === '/api/ams/stage/previews') {
+      const out = {};
+      for (const id of SCREEN_IDS) out[id] = `app://screens/${id}?preview=1#p=local`;
+      return sendJson(res, 200, out);
+    }
+
+    if (path === '/api/ams/stage/pin') {
+      return sendJson(res, 200, { pin: '000000', set_by: 'local', set_at: new Date().toISOString() });
+    }
+
+    if (req.method === 'GET' && path === '/api/ams/stage/questions') {
+      return sendJson(res, 200, { questions: state.questions });
+    }
+
+    if (req.method === 'GET' && path === '/api/ams/stage/polls') {
+      return sendJson(res, 200, { polls: state.polls.map((p) => pollView(p.id)) });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/polls') {
+      const b = await readJsonBody(req);
+      const id = state.nextPollId++;
+      state.polls.push({ id, question: String(b.question ?? ''), options: Array.isArray(b.options) ? b.options.map(String) : [], state: 'draft', counts: {} });
+      persist();
+      return sendJson(res, 200, { ok: true, id });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/polls/edit') {
+      const b = await readJsonBody(req);
+      const p = state.polls.find((x) => x.id === Number(b.id));
+      if (!p) return sendJson(res, 404, { error: 'not-found' });
+      if (b.question !== undefined) p.question = String(b.question);
+      if (Array.isArray(b.options)) p.options = b.options.map(String);
+      persist();
+      return sendJson(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/polls/delete') {
+      const b = await readJsonBody(req);
+      state.polls = state.polls.filter((x) => x.id !== Number(b.id));
+      persist();
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (req.method === 'GET' && path === '/api/ams/sound/pa') return sendJson(res, 200, { items: [] });
+    if (req.method === 'POST' && path === '/api/ams/stage/decks/fetch') return sendJson(res, 200, { results: [], decks: {} });
+    if (req.method === 'GET' && path.startsWith('/api/ams/decks/') && decksDir) {
+      const slug = /^\/api\/ams\/decks\/([a-z0-9-]+)\.pdf$/i.exec(path)?.[1];
+      const file = slug ? join(decksDir, `${slug}.pdf`) : null;
+      if (file && existsSync(file)) {
+        res.writeHead(200, { 'content-type': 'application/pdf' });
+        return res.end(readFileSync(file));
+      }
+      return sendJson(res, 404, { error: 'not-found' });
+    }
+
+    return sendJson(res, 404, { error: 'not-found' });
+  });
+
+  io = new Server(server, {
+    path: '/api/ams/socket.io',
+    serveClient: false,
+    cors: { origin: true, credentials: true },
+  });
+
+  io.on('connection', (socket) => {
+    const auth = socket.handshake.auth ?? {};
+    const screenName = SCREEN_IDS.includes(auth.screen) ? auth.screen : null;
+    if (screenName && state.screens[screenName]) {
+      state.screens[screenName].last_seen = new Date().toISOString();
+    }
+    socket.emit('view', currentView());
+    socket.emit('board', currentBoard());
+
+    socket.on('beat', () => {
+      if (screenName && state.screens[screenName]) {
+        state.screens[screenName].last_seen = new Date().toISOString();
+      }
+    });
+    socket.on('clicker', (dir) => {
+      if (dir === 'next' || dir === 'prev') applyLocalPress({ do: 'slide', dir, pages: 0 });
+    });
+  });
+
+  const listenPort = await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server.address().port));
+  });
+
+  return {
+    port: listenPort,
+    url: `http://127.0.0.1:${listenPort}`,
+    close: () => new Promise((resolve) => { io.close(); server.close(() => resolve()); }),
+  };
+}

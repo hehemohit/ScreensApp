@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="b" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" width="305" height="308.75" viewBox="0 0 305 308.75">
+  <defs>
+    <style>
+      .d {
+        fill: #4285f4;
+        stroke: #1e1e1e;
+        stroke-linejoin: round;
+        stroke-width: 5px;
+      }
+    </style>
+  </defs>
+  <g id="c" data-name="MISCELLANEOUS">
+    <g>
+      <polygon class="d" points="302.5 2.5 207.809 306.25 137.821 306.25 232.513 2.5 302.5 2.5"/>
+      <polygon class="d" points="167.179 2.5 72.487 306.25 2.5 306.25 97.191 2.5 167.179 2.5"/>
+    </g>
+  </g>
+</svg>
