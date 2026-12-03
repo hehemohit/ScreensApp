@@ -16,7 +16,7 @@ import { ErrorNote, Skeleton } from '@/components/ui/primitives';
 import { useLive } from '@/live';
 import { clock, connected, dayRows, fresher, goPlan, mayGo, pressForKey, screensLine, type Asks, type DayInfo, type DayRow } from '@/lib/stage';
 import { DayList, AsksBox } from '@/stage/Day';
-import { AnnounceCard, CounterCard, EverywhereCard, LoopCard, NetworkingCard, NoteCard, OffListCard, PollCard, QuestionsCard, SlidesCard } from '@/stage/Context';
+import { AnnounceCard, CounterCard, EverywhereCard, LoopCard, NetworkingCard, NoteCard, OffListCard, PollCard, SlidesCard } from '@/stage/Context';
 import { HoldDrawer, ScreensNow, type Holdable } from '@/stage/ScreensNow';
 import { Setup } from '@/stage/Setup';
 import { SoundCard, useSoundKeys, useSuggestions } from '@/stage/SoundCard';
@@ -59,7 +59,7 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
   const mode = only;
   const [asks, setAsks] = useState<Asks | null>(null);
   const [holding, setHolding] = useState<Holdable | null>(null);
-  const [sheet, setSheet] = useState<'questions' | 'poll' | 'announce' | 'loop' | 'every' | 'sound' | null>(null);
+  const [sheet, setSheet] = useState<'poll' | 'announce' | 'loop' | 'every' | 'sound' | null>(null);
   // The sound desk's keys and the pads the stage suggests, here so they hold at any width and with any sheet shut (the final review, 23 Oct).
   useSoundKeys(only === 'day');
   useSuggestions(only === 'day' ? stage ?? null : null);
@@ -177,7 +177,6 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
   const context = onTalk ? (
     <>
       <SlidesCard stage={stage} decks={read.decks} send={send} />
-      <QuestionsCard stage={stage} send={send} />
       <PollCard stage={stage} cues={read.cues} live={livePoll} send={send} />
       <NoteCard stage={stage} send={send} />
       <CounterCard stage={stage} cues={read.cues} agenda={read.agenda ?? []} send={send} />
@@ -250,7 +249,7 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
     const i = rows.findIndex((r) => r.state === 'now');
     const after = rows.filter((r) => r.state === 'next' || r.state === 'later').slice(0, 3);
     const tools = onTalk
-      ? [{ id: 'questions' as const, label: 'Questions' }, { id: 'poll' as const, label: 'Poll' }, { id: 'every' as const, label: 'Every screen' }, { id: 'announce' as const, label: 'Announce' }, { id: 'sound' as const, label: 'Sound' }]
+      ? [{ id: 'poll' as const, label: 'Poll' }, { id: 'every' as const, label: 'Every screen' }, { id: 'announce' as const, label: 'Announce' }, { id: 'sound' as const, label: 'Sound' }]
       : [...(stage.loop?.length ? [{ id: 'loop' as const, label: 'The loop' }] : []), { id: 'every' as const, label: 'Every screen' }, { id: 'announce' as const, label: 'Announce' }, { id: 'sound' as const, label: 'Sound' }];
     return (
       <div className="sg" data-narrow="" data-black={stage.blackout ? '' : undefined}>
@@ -281,7 +280,6 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
           <div className="sg-veil" onClick={(e) => { if (e.target === e.currentTarget) setSheet(null); }}>
             <div className="sg-sheet" role="dialog" aria-modal="true">
               <button type="button" className="sg-link" onClick={() => setSheet(null)}>Close · Esc</button>
-              {sheet === 'questions' && <QuestionsCard stage={stage} send={send} />}
               {sheet === 'poll' && <PollCard stage={stage} cues={read.cues} live={livePoll} send={send} />}
               {sheet === 'announce' && <><AnnounceCard stage={stage} send={send} />{onTalk && <NoteCard stage={stage} send={send} />}</>}
               {sheet === 'loop' && <LoopCard stage={stage} row={nowRow} send={send} />}

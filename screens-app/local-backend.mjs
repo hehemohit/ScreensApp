@@ -363,7 +363,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
 
   const listenPort = await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve(server.address().port));
+    server.listen(port, '0.0.0.0', () => resolve(server.address().port));
   });
 
   return {

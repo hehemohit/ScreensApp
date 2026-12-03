@@ -72,7 +72,13 @@ export function settle(saved) {
   const link = { screen: saved.screen, origin: BUILT_IN_AMS, query: '' };
   const ams = amsFor(saved?.ams, link);
   if (!ams) return { ok: false, why: 'The AMS address is not one. Leave it empty to use the built-in one.' };
-  const isLocal = (() => { try { const h = new URL(ams).hostname; return h === '127.0.0.1' || h === 'localhost'; } catch { return false; } })();
+  const isLocal = (() => {
+    try {
+      const h = new URL(ams).hostname;
+      return h === '127.0.0.1' || h === 'localhost' || h.endsWith('.local')
+        || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    } catch { return false; }
+  })();
   const rawPin = String(saved?.pin ?? '').trim();
   if (!isLocal && !PIN.test(rawPin)) return { ok: false, why: 'Type the screens\' PIN first: 6 digits, from the stage manager.' };
   const pin = PIN.test(rawPin) ? rawPin : '000000';

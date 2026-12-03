@@ -238,22 +238,20 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
           : cam ? <LaptopFeed stream={cam.stream} signal={cam.signal} floor={g.floor} /> : <LaptopPanel floor={g.floor} />}
       </div>
 
-      {/* Right of the window: Ask the speaker and now / next; a question from the hall or a poll takes the column while it is up. */}
+      {/* Right of the window: CCD Pune badge card and now / next; a poll takes the column while it is up. */}
       <div className="abs" style={{ left: rightX, top: g.S.y, width: rightW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.6) }}>
-        {over?.kind === 'question' && view.question ? (
-          <div style={{ position: 'relative', height: g.S.h }}><QuestionCard key={view.question.id} q={view.question} w={rightW} h={g.S.h} floor={g.floor} dark /></div>
-        ) : over?.kind === 'poll' && view.poll?.id === over.id ? (
+        {over?.kind === 'poll' && view.poll?.id === over.id ? (
           <div style={{ position: 'relative', height: g.S.h, borderRadius: Math.round(g.pad * 0.9), overflow: 'hidden', boxShadow: `inset 0 0 0 ${Math.max(3, Math.round(g.floor * 0.08))}px var(--ink)` }}>
             <PollPanel key={view.poll.id} poll={view.poll} w={rightW} h={g.S.h} floor={g.floor} compact />
           </div>
         ) : (
           <>
-            <div className="sticker-card m-rise" style={{ padding: g.pad, display: 'grid', gap: Math.round(g.pad * 0.5), ...at(400) }}>
+            <div className="sticker-card m-rise" style={{ padding: g.pad, display: 'grid', gap: Math.round(g.pad * 0.45), ...at(400) }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '5px 12px', fontSize: Math.round(g.floor * 0.72), fontWeight: 700, background: '#f9ab00', color: '#1e1e1e' }}>Ask the speaker</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: Math.round(g.floor * 0.68), color: '#7fd39a', letterSpacing: '0.08em' }}>● LIVE Q&amp;A</span>
+                <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '5px 12px', fontSize: Math.round(g.floor * 0.72), fontWeight: 700, background: '#f9ab00', color: '#1e1e1e' }}>CCD Pune 2026</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: Math.round(g.floor * 0.68), color: '#8ab4f8', letterSpacing: '0.06em' }}>@gdgcloudpune</span>
               </div>
-              <Fit text="Submit your question for the stage Q&A." width={rightW - 2 * g.pad} height={g.floor * 3.2} floor={g.floor} ceiling={Math.round(g.floor * 1.1)} />
+              <Fit text="One day of Google Cloud & AI, in Pune." width={rightW - 2 * g.pad} height={g.floor * 3.0} floor={g.floor} ceiling={Math.round(g.floor * 1.1)} />
             </div>
             <NowNext g={g} talk={talk} board={board} now={now} width={rightW} />
           </>

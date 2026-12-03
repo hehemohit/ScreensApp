@@ -16,6 +16,7 @@
 import { app, BrowserWindow, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, screen, session } from 'electron';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, sep } from 'node:path';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { soundRel } from './sound.mjs';
 import { startLocalBackend } from './local-backend.mjs';
@@ -324,10 +325,19 @@ function openSetup() {
   void setup.loadFile(join(HERE, 'setup.html'));
 }
 
-ipcMain.handle('setup:load', () => ({
-  saved: load(),
-  displays: screen.getAllDisplays().map((d) => ({ id: d.id, width: d.bounds.width, height: d.bounds.height, scale: d.scaleFactor, primary: d.id === screen.getPrimaryDisplay().id, label: d.label })),
-}));
+ipcMain.handle('setup:load', () => {
+  const lanUrls = [];
+  for (const ifaces of Object.values(networkInterfaces())) {
+    for (const info of ifaces ?? []) {
+      if (info.family === 'IPv4' && !info.internal) lanUrls.push(`http://${info.address}:4314`);
+    }
+  }
+  return {
+    saved: load(),
+    lanUrls,
+    displays: screen.getAllDisplays().map((d) => ({ id: d.id, width: d.bounds.width, height: d.bounds.height, scale: d.scaleFactor, primary: d.id === screen.getPrimaryDisplay().id, label: d.label })),
+  };
+});
 
 /**
  * Whether AMS answers for this screen with this PIN: what the screen's own
