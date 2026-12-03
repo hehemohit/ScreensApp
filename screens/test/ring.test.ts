@@ -58,8 +58,8 @@ describe('what the ring shows', () => {
   });
 
   it('stays where the stage manager holds it, even through a countdown', () => {
-    const held = ringFace(at({ scene: 'countdown', target: '2026-11-01T11:00:00+05:30', ring: { mode: 'leaderboard', until: null } }), board, T0);
-    expect(rows(held).top.label).toBe('HIDDEN STOPS');
+    const held = ringFace(at({ scene: 'countdown', target: '2026-11-01T11:00:00+05:30', ring: { mode: 'sponsors', until: null } }), board, T0);
+    expect(rows(held).top.label).toBe('OUR PARTNERS');
   });
 
   it('holds a poll\'s result, then lets it go', () => {
@@ -100,26 +100,5 @@ describe('a part\'s countdown names what starts at its time (final review, 18 Oc
     const morning = at({ scene: 'countdown', slug: null, loop: ['countdown', 'walkin'], target: '2026-11-01T10:00:00+05:30', ring: { mode: 'sponsors-countdown', until: null } });
     const faces = [ringFace(morning, board, T0), ringFace(morning, board, T0 + ROTATE_MS)];
     expect(faces.find((f) => f.kind === 'countdown')).toMatchObject({ title: 'Keynote' });
-  });
-});
-
-describe('the networking leaderboard on the ring and the TVs (the game, 22 Oct)', () => {
-  const game = { state: 'open' as const, players: 9, swaps: 14, points: 51, leaders: [1, 2, 3, 4, 5, 6].map((p) => ({ place: p, name: ['Asha M.', 'Rahul I.', 'Neil B.', 'Zara T.', 'Ira K.', 'Dev S.'][p - 1], points: 12 - p })) };
-  const held = (screen: 'ring' | 'tv') => at({ scene: 'break', ...(screen === 'ring' ? { ring: { mode: 'networking', until: null } } : { tv: { mode: 'networking', until: null } }) });
-  it('held on networking, the top five', () => {
-    for (const screen of ['ring', 'tv'] as const) {
-      const f = rows(ringFace(held(screen), { ...board, game }, T0, screen));
-      expect(f.top.label).toBe('NETWORKING');
-      expect(f.bottom.text).toBe('1 Asha M.   2 Rahul I.   3 Neil B.   4 Zara T.   5 Ira K.');
-    }
-  });
-  it('with no game on the board, says nobody has scored yet', () => {
-    expect(rows(ringFace(held('ring'), board, T0)).bottom.text).toBe('Nobody has scored yet');
-    expect(rows(ringFace(held('ring'), { ...board, game: { state: 'open', players: 0, swaps: 0, points: 0, leaders: [] } }, T0)).bottom.text).toBe('Nobody has scored yet');
-  });
-  it('once closed, the winners', () => {
-    const f = rows(ringFace(held('ring'), { ...board, game: { ...game, state: 'closed' } }, T0));
-    expect(f.top.text).toBe('The winners');
-    expect(f.bottom.text).toBe('1 Asha M.   2 Rahul I.');
   });
 });

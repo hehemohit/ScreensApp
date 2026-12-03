@@ -16,7 +16,7 @@ import { ErrorNote, Skeleton } from '@/components/ui/primitives';
 import { useLive } from '@/live';
 import { clock, dayRows, fresher, goPlan, mayGo, pressForKey, screensLine, type Asks, type DayInfo, type DayRow } from '@/lib/stage';
 import { DayList, AsksBox } from '@/stage/Day';
-import { AnnounceCard, CounterCard, EverywhereCard, LoopCard, NetworkingCard, NoteCard, OffListCard, PollCard, SlidesCard } from '@/stage/Context';
+import { AnnounceCard, CounterCard, EverywhereCard, LoopCard, NoteCard, OffListCard, PollCard, SlidesCard } from '@/stage/Context';
 import { ConnectionPrompt, ConnectionsModal } from '@/stage/ConnectionsPanel';
 import { HoldDrawer, ScreensNow, type Holdable } from '@/stage/ScreensNow';
 import { Setup } from '@/stage/Setup';
@@ -226,7 +226,6 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
       <CounterCard stage={stage} cues={read.cues} agenda={read.agenda ?? []} send={send} />
       <AnnounceCard stage={stage} send={send} />
       <EverywhereCard stage={stage} send={send} />
-      <NetworkingCard stage={stage} send={send} />
       <OffListCard stage={stage} send={send} />
       <SoundCard stage={stage} send={send} onOpen={onSound} />
     </>

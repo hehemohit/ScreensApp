@@ -63,18 +63,8 @@ export function ringFace(view: ScreenView | null, board: Board | null, now: numb
   }
   if (mode === 'countdown') return countdownFace(view, board, now);
   if (mode === 'poll') return pollRows(view) ?? autoRows(view, board, now);
-  if (mode === 'networking') {
-    // The networking game's board (22 Oct): the top five while it runs, the two winners once the organiser closes it.
-    const g = board?.game;
-    const closed = g?.state === 'closed';
-    const top: RingRow = { label: 'NETWORKING', text: closed ? 'The winners' : 'Meet people, scan their badges', colour: BLUE };
-    const leaders = (g?.leaders ?? []).slice(0, closed ? 2 : 5);
-    return { kind: 'rows', top, bottom: { label: closed ? 'WINNERS' : 'LEADERS', text: leaders.length ? leaders.map((l) => `${l.place} ${l.name}`).join('   ') : 'Nobody has scored yet', colour: BLUE } };
-  }
-  if (mode === 'leaderboard') {
-    return { kind: 'rows', top: { label: 'HIDDEN STOPS', text: 'The first to find every stop', colour: GREEN }, bottom: leadersRow(board, 5) ?? { label: 'LEADERS', text: 'Nobody has found them all yet', colour: GREEN } };
-  }
-  return partnersFace(board, now) ?? autoRows(view, board, now);
+  if (mode === 'sponsors') return partnersFace(board, now) ?? autoRows(view, board, now);
+  return autoRows(view, board, now);
 }
 
 /** Partners, two at a time, turning every six seconds; null when there are none. */
@@ -129,9 +119,6 @@ function autoRows(view: ScreenView, board: Board | null, now: number): RingFace 
   if (talk && nextRow) turns.push(nextRow);
   const pr = pollRow(view);
   if (pr) turns.push(pr);
-  const lr = leadersRow(board, 3);
-  if (lr) turns.push(lr);
-  if (board) turns.push({ label: 'ON BOARD', text: `${board.on_board.toLocaleString('en-IN')} checked in, ${board.stops_found.toLocaleString('en-IN')} Hidden Stops found`, colour: BLUE });
   if (board?.partners.length) turns.push('partner');
   // Then the train's lap of the hall, and last DevFest's own logo -- unless the logo is already the top row.
   if (top !== BRAND) turns.push(EXPRESS, BRAND);
@@ -162,11 +149,6 @@ function pollRows(view: ScreenView): RingFace | null {
     top: { label: 'POLL', text: p.question, colour: ORANGE },
     bottom: { label: p.state === 'open' ? 'SO FAR' : 'RESULT', text: p.options.map((o, i) => `${o} ${pct[i]}%`).join('   '), colour: ORANGE },
   };
-}
-
-function leadersRow(board: Board | null, n: number): RingRow | null {
-  if (!board?.leaders.length) return null;
-  return { label: 'HIDDEN STOPS', text: board.leaders.slice(0, n).map((l) => `${l.place} ${l.name}`).join('   '), colour: GREEN };
 }
 
 /** A partner's row: what it is -- one of ours, a community, the podcast, a company -- and its name. */

@@ -111,8 +111,7 @@ export function ScreensNow({ read, stage, rows, info, onHold }: {
 
 const CHOICES: { mode: RingMode; note?: string }[] = [
   { mode: 'auto', note: 'the default' }, { mode: 'sponsors' }, { mode: 'sponsors-countdown', note: 'to the next talk' },
-  { mode: 'talk-sponsors' }, { mode: 'countdown' }, { mode: 'poll', note: 'needs a closed poll' }, { mode: 'leaderboard' },
-  { mode: 'networking', note: 'the game' },
+  { mode: 'talk-sponsors' }, { mode: 'countdown' }, { mode: 'poll', note: 'needs a closed poll' },
 ];
 
 /** One drawer per board: what it shows, held until Follow the wall is picked. */

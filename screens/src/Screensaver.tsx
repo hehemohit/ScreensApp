@@ -13,8 +13,8 @@ import { PolyBirds } from './parts/PolyBirds.tsx';
 const GRID = 'rgba(240, 240, 240, 0.05)';
 
 /** Logo screensaver: adapts to twoline on 16:9 TVs and horizontal on ultra-wide walls, with 3D Shaniwar Wada in the bottom-right corner. */
-export function Screensaver({ W, H, now, logo, burst = true, ground = true }: {
-  W: number; H: number; now: number; logo: number; burst?: boolean; ground?: boolean; train?: number;
+export function Screensaver({ W, H, now, logo, burst = true, ground = true, wipe = true }: {
+  W: number; H: number; now: number; logo: number; burst?: boolean; ground?: boolean; train?: number; wipe?: boolean;
 }) {
   const calm = useCalm();
   const turn = cycleOf(now);
@@ -75,12 +75,12 @@ export function Screensaver({ W, H, now, logo, burst = true, ground = true }: {
           }}
         />
       )}
-      <Turn key={calm ? 'still' : turn} W={W} H={H} turn={turn} now={now} logo={fittedLogo} variant={variant} burst={burst} calm={calm} liftBottom={showWada && wide ? Math.round(H * 0.16) : 0} />
+      <Turn key={calm ? 'still' : turn} W={W} H={H} turn={turn} now={now} logo={fittedLogo} variant={variant} burst={burst} calm={calm} wipe={wipe} liftBottom={showWada && wide ? Math.round(H * 0.16) : 0} />
     </div>
   );
 }
 
-function Turn({ W, H, turn, now, logo, variant, burst, calm, liftBottom = 0 }: { W: number; H: number; turn: number; now: number; logo: number; variant: LogoVariant; burst: boolean; calm: boolean; liftBottom?: number }) {
+function Turn({ W, H, turn, now, logo, variant, burst, calm, wipe, liftBottom = 0 }: { W: number; H: number; turn: number; now: number; logo: number; variant: LogoVariant; burst: boolean; calm: boolean; wipe: boolean; liftBottom?: number }) {
   const [out] = useState(() => Math.max(0, (turn + 1) * LOOP_MS - 560 - now));
   const pillSize = Math.max(10, Math.min(Math.round(H * 0.02), Math.round(W * 0.015)));
   const pillPad = `${Math.max(4, Math.round(H * 0.006))}px ${Math.max(12, Math.round(H * 0.02))}px`;
@@ -104,7 +104,7 @@ function Turn({ W, H, turn, now, logo, variant, burst, calm, liftBottom = 0 }: {
         </div>
       </div>
       {burst && <Confetti w={W} h={H} x={W / 2} y={H * 0.58} seed={turn} n={90} delay={1150} />}
-      {!calm && <Wipe W={W} H={H} />}
+      {wipe && !calm && <Wipe W={W} H={H} />}
     </div>
   );
 }

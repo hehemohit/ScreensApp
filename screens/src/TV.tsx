@@ -10,7 +10,8 @@ import { amsBase, type Feed } from './feed.ts';
 import { countdownText, useServerNow } from './clock.ts';
 import { Fit } from './Fit.tsx';
 import { FourColorBar, Logo } from './parts/Logo.tsx';
-import { BuildLogo, useCalm } from './parts/Motion.tsx';
+import { BuildLogo, Wipe, useCalm } from './parts/Motion.tsx';
+import { cycleOf } from './motion.ts';
 import { WadaLineArt } from './parts/ShaniwarWada.tsx';
 import { Wada3DCanvas } from './parts/Wada3DCanvas.tsx';
 import { PolyBirds } from './parts/PolyBirds.tsx';
@@ -63,7 +64,7 @@ export function TV({ feed, settings, copy = false, demo = false }: { feed: Feed;
   const slides = showSlides ? slidesDrawn(view, feed.board, failed, amsBase()) : null;
   const frameH = body.h;
   const frameW = Math.min(W - pad * 2, Math.round((frameH * 16) / 9));
-  const wadaView = face.kind === 'countdown' ? 'high' : face.kind === 'logo' ? 'frontlow' : 'low';
+  const wadaView = face.kind === 'countdown' ? 'high' : face.kind === 'logo' ? 'front' : 'low';
 
   return (
     <>
@@ -135,12 +136,17 @@ export function TV({ feed, settings, copy = false, demo = false }: { feed: Feed;
           <WadaLineArt width={Math.round(W * 0.14)} opacity={0.88} />
         </div>
       )}
+      {!calm && face.kind === 'logo' && (
+        <div className="abs" style={{ inset: 0, pointerEvents: 'none', zIndex: 10 }}>
+          <Wipe key={`tv-logo:${cycleOf(now)}`} W={W} H={H} />
+        </div>
+      )}
     </>
   );
 }
 
 function Body({ face, w, h, floor, now, scenery, turn }: { face: Exclude<RingFace, { kind: 'test' | 'black' | 'announce' }>; w: number; h: number; floor: number; now: number; scenery: boolean; turn: number }) {
-  if (face.kind === 'logo') return <Screensaver W={w} H={h} now={now} logo={Math.round(h * 0.5)} burst={false} ground={false} />;
+  if (face.kind === 'logo') return <Screensaver W={w} H={h} now={now} logo={Math.round(h * 0.5)} burst={false} ground={false} wipe={false} />;
   if (face.kind === 'words') {
     return <div className="abs" style={{ inset: 0, display: 'grid', placeItems: 'center' }}><SplitFlap text={face.text} cell={cellFor(face.text.length, w, Math.round(h * 0.4))} arrive={150} /></div>;
   }

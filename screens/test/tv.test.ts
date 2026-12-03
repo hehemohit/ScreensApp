@@ -15,14 +15,14 @@ const NOW = Date.parse('2026-11-01T10:10:00+05:30');
 
 describe('the LED TVs', () => {
   it('follow a hold of their own, not the ring\'s', () => {
-    const v = at({ scene: 'talk', slug: 'keynote', ring: { mode: 'leaderboard', until: null }, tv: { mode: 'sponsors', until: null } });
+    const v = at({ scene: 'talk', slug: 'keynote', ring: { mode: 'countdown', until: null }, tv: { mode: 'sponsors', until: null } });
     const ring = ringFace(v, board, NOW), tv = ringFace(v, board, NOW, 'tv');
-    expect(ring.kind === 'rows' && ring.top.label).toBe('HIDDEN STOPS');
+    expect(ring.kind).toBe('countdown');
     expect(tv.kind === 'rows' && tv.top.label).toBe('OUR PARTNERS');
   });
 
   it('go back to their own rotation when their hold runs out', () => {
-    const v = at({ scene: 'talk', slug: 'keynote', tv: { mode: 'leaderboard', until: new Date(NOW - 1).toISOString() } });
+    const v = at({ scene: 'talk', slug: 'keynote', tv: { mode: 'sponsors', until: new Date(NOW - 1).toISOString() } });
     const tv = ringFace(v, board, NOW, 'tv');
     expect(tv.kind === 'rows' && tv.top.label).toBe('NOW');
   });

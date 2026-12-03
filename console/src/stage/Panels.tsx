@@ -312,7 +312,7 @@ export function HandPanel({ stage, send }: { stage: Stage; send: Send }) {
 function BoardPanel({ title, screen, hold, scenery, send }: { title: string; screen: SceneryScreen; hold: Hold; scenery: boolean; send: Send }) {
   const mode = holdModeAt(hold, Date.now());
   const help = mode === 'auto'
-    ? 'Running by itself: now and next, then the poll result, Hidden Stops, on board and partners in turn.'
+    ? 'Running by itself: now and next, then the poll result and partners in turn.'
     : `Held on ${RING_LABEL[mode]}${hold.until ? ` until ${clock(hold.until)}` : ''}. Auto lets it go.`;
   return (
     <Panel title={title} help={help}>
