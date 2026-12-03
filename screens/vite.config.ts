@@ -3,12 +3,14 @@
 // file with AMS, stage-rules.ts, reached as @ams like the site reaches it.
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('.', import.meta.url));
+const parent = fileURLToPath(new URL('..', import.meta.url));
 const df26 = fileURLToPath(new URL('../../df26', import.meta.url));
+const ams = existsSync(join(parent, 'stage-rules.ts')) ? parent.replace(/\/$/, '') : `${df26}/ams`;
 const pub = fileURLToPath(new URL('./public', import.meta.url));
 
 /** Every file under a folder, as paths from it with forward slashes. */
@@ -41,14 +43,14 @@ export default defineConfig({
   tsconfig: 'tsconfig.json',
   plugins: [react(), precache()],
   // @site points to local ./src so LocalScreens owns its own swappable logo.ts.
-  resolve: { alias: { '@ams': `${df26}/ams`, '@site': `${repo}src` } },
+  resolve: { alias: { '@ams': ams, '@site': `${repo}src` } },
   server: {
     port: 4331,
     host: '127.0.0.1',
     // AMS through the page's own address, as nginx does it in production, so
     // the socket and the first-paint fetch are same-origin here too.
     proxy: { '/api': { target: process.env.AMS_DEV_URL ?? 'http://127.0.0.1:4314', ws: true } },
-    fs: { allow: [repo, df26] },
+    fs: { allow: [repo, parent, df26] },
   },
   // The built app, served as nginx will serve it, for trying the worker locally.
   preview: { port: 4332, host: '127.0.0.1', proxy: { '/api': { target: process.env.AMS_DEV_URL ?? 'http://127.0.0.1:4314', ws: true } } },

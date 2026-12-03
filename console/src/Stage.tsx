@@ -10,13 +10,14 @@
 // and the wall cannot disagree for longer than one message takes.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, type StageRead, type ScreenView } from '@/api';
+import { api, ApiError, type ConnectionsSnapshot, type StageRead, type ScreenView } from '@/api';
 import { buildCues, type Board, type PollView, type Press, type Stage as StageState } from '../../stage-rules.ts';
 import { ErrorNote, Skeleton } from '@/components/ui/primitives';
 import { useLive } from '@/live';
-import { clock, connected, dayRows, fresher, goPlan, mayGo, pressForKey, screensLine, type Asks, type DayInfo, type DayRow } from '@/lib/stage';
+import { clock, dayRows, fresher, goPlan, mayGo, pressForKey, screensLine, type Asks, type DayInfo, type DayRow } from '@/lib/stage';
 import { DayList, AsksBox } from '@/stage/Day';
 import { AnnounceCard, CounterCard, EverywhereCard, LoopCard, NetworkingCard, NoteCard, OffListCard, PollCard, SlidesCard } from '@/stage/Context';
+import { ConnectionPrompt, ConnectionsModal } from '@/stage/ConnectionsPanel';
 import { HoldDrawer, ScreensNow, type Holdable } from '@/stage/ScreensNow';
 import { Setup } from '@/stage/Setup';
 import { SoundCard, useSoundKeys, useSuggestions } from '@/stage/SoundCard';
@@ -60,6 +61,8 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
   const [asks, setAsks] = useState<Asks | null>(null);
   const [holding, setHolding] = useState<Holdable | null>(null);
   const [sheet, setSheet] = useState<'poll' | 'announce' | 'loop' | 'every' | 'sound' | null>(null);
+  const [connections, setConnections] = useState<ConnectionsSnapshot | null>(null);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   // The sound desk's keys and the pads the stage suggests, here so they hold at any width and with any sheet shut (the final review, 23 Oct).
   useSoundKeys(only === 'day');
   useSuggestions(only === 'day' ? stage ?? null : null);
@@ -78,19 +81,26 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
 
   const load = useCallback(() => {
     api.stage().then((r) => { held.current = null; take(r.stage, r.version); setRead(r); setFailed(false); }).catch(() => setFailed(true));
+    api.stageConnections().then(setConnections).catch(() => {});
   }, [take]);
   useEffect(() => { load(); }, [load]);
   // Back from a dropped connection: the stage may have moved without this screen.
   useLive('connect', () => load());
+  useLive<ConnectionsSnapshot>('connections', setConnections);
   // The day from the agenda the screens are drawing: an edit in the CMS reaches this list as it reaches the wall.
   useLive<Board>('board', (b) => setRead((r) => (r ? {
     ...r, cues: buildCues(b.agenda), decks: b.decks ?? r.decks, agenda: b.agenda,
     lineup: Object.fromEntries(Object.entries(b.lineup).map(([slug, l]) => [slug, { speakers: l.speakers.map((s) => ({ name: s.name })) }])),
   } : r)));
   // When each screen last spoke, every few seconds.
-  useLive<{ wall: string | null; ring: string | null }>('seen', (seen) => setRead((r) => (r ? {
-    ...r, screens: { ...r.screens, wall: { ...r.screens.wall, last_seen: seen.wall }, ring: { ...r.screens.ring, last_seen: seen.ring } },
-  } : r)));
+  useLive<Record<string, string | null>>('seen', (seen) => setRead((r) => {
+    if (!r) return r;
+    const next = { ...r.screens };
+    for (const [id, ts] of Object.entries(seen)) {
+      if (id in next) next[id as keyof typeof next] = { ...next[id as keyof typeof next], last_seen: ts };
+    }
+    return { ...r, screens: next };
+  }));
   useLive<ScreenView>('view', (v) => {
     if (!take(v.stage, v.version)) return;
     setLivePoll(v.poll);
@@ -136,8 +146,8 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // A box or a drawer open: Esc closes it, and no key reaches the stage.
-      if (asks || holding || sheet) {
-        if (e.key === 'Escape') { e.preventDefault(); setAsks(null); setHolding(null); setSheet(null); }
+      if (asks || holding || sheet || connectionsOpen) {
+        if (e.key === 'Escape') { e.preventDefault(); setAsks(null); setHolding(null); setSheet(null); setConnectionsOpen(false); }
         return;
       }
       if (mode === 'setup') return;
@@ -197,13 +207,29 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
     </>
   );
 
+  const pendingConns = (connections?.connections ?? []).filter((c) => c.status === 'pending');
+  const onlineScreenCount = (connections?.connections ?? []).filter((c) => c.status === 'approved' && c.kind === 'screen' && !c.preview).length;
+
   const top = (
     <div className="sg-top">
       <a href="/" className="sg-brand" title="Back to the console">CCD Pune ’26</a>
       <span className="sg-where">Sun 6 Dec · Stage</span>
-      {stage.blackout
-        ? <span className="sg-conn" data-tone="black"><i aria-hidden />Blackout since {blackSince ? hms(blackSince, true) : 'just now'}</span>
-        : (() => { const c = connected(read.screens); return <span className="sg-conn" data-tone={c.startsWith('All') ? 'ok' : 'wait'}><i aria-hidden />{c}</span>; })()}
+      {stage.blackout ? (
+        <span className="sg-conn" data-tone="black"><i aria-hidden />Blackout since {blackSince ? hms(blackSince, true) : 'just now'}</span>
+      ) : (
+        <button
+          type="button"
+          className="sg-conn cursor-pointer"
+          data-tone={pendingConns.length > 0 || onlineScreenCount === 0 ? 'wait' : 'ok'}
+          onClick={() => setConnectionsOpen(true)}
+          title="View Head and connected screens"
+        >
+          <i aria-hidden />
+          {pendingConns.length > 0
+            ? `${pendingConns.length} connection request${pendingConns.length > 1 ? 's' : ''}`
+            : `Head + ${onlineScreenCount} screen${onlineScreenCount === 1 ? '' : 's'} online`}
+        </button>
+      )}
       <Clock />
       {signOut && <button type="button" className="sg-lock" title={`Signed in as ${signOut.who}`} onClick={signOut.out}>Sign out</button>}
     </div>
@@ -241,6 +267,8 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
     <>
       {asks && <AsksBox asks={asks} stage={stage} send={send} onClose={() => setAsks(null)} />}
       {holding && <HoldDrawer screen={holding} stage={stage} send={send} onClose={() => setHolding(null)} />}
+      <ConnectionPrompt pending={pendingConns} onUpdated={setConnections} onOpenAll={() => setConnectionsOpen(true)} />
+      {connectionsOpen && <ConnectionsModal snapshot={connections} onUpdated={setConnections} onClose={() => setConnectionsOpen(false)} />}
     </>
   );
 

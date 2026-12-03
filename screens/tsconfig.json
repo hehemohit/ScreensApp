@@ -10,7 +10,7 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "types": ["vite/client"],
-    "paths": { "@ams/*": ["../../df26/ams/*"], "@site/*": ["./src/*"] }
+    "paths": { "@ams/*": ["../*", "../../df26/ams/*"], "@site/*": ["./src/*"] }
   },
   "include": ["src", "test"]
 }

@@ -8,7 +8,7 @@ import { io } from 'socket.io-client';
 import { INITIAL_STAGE, type Board, type ScreenId, type ScreenView } from '@ams/stage-rules.ts';
 
 /** Why AMS turned the screen away, when it did: the PIN is wrong, none is set yet, or anything else. */
-export type Refusal = 'pin' | 'no-pin' | 'refused';
+export type Refusal = 'pin' | 'no-pin' | 'refused' | 'pending' | 'rejected';
 
 /**
  * How long to wait before trying again after a disconnect, or null when
@@ -140,9 +140,12 @@ function kept(screen: ScreenId): Pick<Feed, 'view' | 'board'> {
 export type Pass = { pin: string; preview: string };
 
 /** How a screen says who it is (19 Oct): its name and the screens' PIN; the Stage screen's preview, its name and its pass. */
-export const who = (screen: ScreenId, pass: Pass): { headers: Record<string, string>; auth: Record<string, string> } => pass.preview
-  ? { headers: { 'x-screen': screen, 'x-screen-preview': pass.preview }, auth: { preview: pass.preview } }
-  : { headers: { 'x-screen': screen, 'x-screen-pin': pass.pin }, auth: { screen, pin: pass.pin } };
+export const who = (screen: ScreenId, pass: Pass): { headers: Record<string, string>; auth: Record<string, string> } => {
+  const label = (globalThis as { df26?: { label?: string } }).df26?.label;
+  return pass.preview
+    ? { headers: { 'x-screen': screen, 'x-screen-preview': pass.preview }, auth: { preview: pass.preview, ...(label ? { label } : {}) } }
+    : { headers: { 'x-screen': screen, 'x-screen-pin': pass.pin }, auth: { screen, pin: pass.pin, ...(label ? { label } : {}) } };
+};
 
 export function useFeed(screen: ScreenId, pass: Pass, off = false): Feed {
   const [feed, setFeed] = useState<Feed>(() => ({ ...kept(screen), online: false, offset: 0, refused: null, settled: false }));
@@ -200,6 +203,11 @@ export function useFeed(screen: ScreenId, pass: Pass, off = false): Feed {
       // wrong PIN waits for the right one.
       if (refused === null) setTimeout(() => { if (live) socket.connect(); }, 3000);
       else if (refused === 'no-pin') setTimeout(() => { if (live) socket.connect(); }, 10_000);
+    });
+    socket.on('connection-status', (info: { status?: string }) => {
+      if (info?.status === 'pending') setFeed((f) => ({ ...f, refused: 'pending' }));
+      else if (info?.status === 'rejected') setFeed((f) => ({ ...f, online: false, refused: 'rejected' }));
+      else if (info?.status === 'approved') setFeed((f) => ({ ...f, refused: null }));
     });
     socket.on('view', (v: ScreenView) => take(v, null));
     socket.on('board', (b: Board) => take(null, b));

@@ -190,6 +190,23 @@ export type ModeratorQuestion = {
 };
 
 export type StagePoll = PollView & { session_slug: string | null };
+export type ConnectionEntry = {
+  id: string;
+  kind: 'console' | 'screen';
+  screen: string;
+  ip: string;
+  local: boolean;
+  preview: boolean;
+  label: string;
+  status: 'approved' | 'pending' | 'rejected';
+  connectedAt: string;
+  lastSeen: string;
+};
+export type ConnectionsSnapshot = {
+  head: { host: string; port: number; lanUrls: string[] };
+  connections: ConnectionEntry[];
+};
+
 export type StageRead = {
   stage: StageState; version: number; cues: Cue[]; screens: Record<ScreenId, ScreenSettings>; screens_url: string; decks: Decks;
   /** The agenda and who speaks in each session, for the day's list. */
@@ -385,6 +402,10 @@ export const api = {
   previews: () => post<Record<ScreenId, string>>('/stage/previews'),
   screenPin: () => call<ScreenPinState>('/stage/pin'),
   setScreenPin: (pin: string) => post<ScreenPinState>('/stage/pin', { pin }),
+  stageConnections: () => call<ConnectionsSnapshot>('/stage/connections'),
+  approveConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/approve', { id }),
+  rejectConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/reject', { id }),
+  disconnectConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/disconnect', { id }),
   polls: () => call<{ polls: StagePoll[] }>('/stage/polls'),
   createPoll: (b: PollDraft) => post<{ ok: true; id: number }>('/stage/polls', b),
   editPoll: (id: number, b: PollDraft) => post<{ ok: true }>('/stage/polls/edit', { id, ...b }),

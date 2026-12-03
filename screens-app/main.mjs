@@ -16,7 +16,7 @@
 import { app, BrowserWindow, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, screen, session } from 'electron';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, sep } from 'node:path';
-import { networkInterfaces } from 'node:os';
+import { hostname, networkInterfaces } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { soundRel } from './sound.mjs';
 import { startLocalBackend } from './local-backend.mjs';
@@ -212,7 +212,7 @@ const NAME = { wall: 'the wall', speaker: 'the speaker’s screen', tv: 'the LED
 function openScreen() {
   const live = current.mode === 'live';
   const d = displayFor(current.display);
-  const web = { preload: join(HERE, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, additionalArguments: [`--df26-ams=${current.ams}`, `--df26-pin=${current.pin ?? ''}`, `--df26-capture=${current.capture ?? ''}`] };
+  const web = { preload: join(HERE, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, additionalArguments: [`--df26-ams=${current.ams}`, `--df26-pin=${current.pin ?? ''}`, `--df26-capture=${current.capture ?? ''}`, `--df26-label=${hostname()}`] };
   // The new window first, then the old one goes: never a moment with none, which quit the app (config.mjs, replaceWindow).
   // In live mode, use borderless exact-bounds positioning rather than exclusive kiosk/fullscreen so controlling from Screen 1 never minimizes Screen 2.
   win = replaceWindow(win, () => live
@@ -330,12 +330,17 @@ function openSetup() {
 }
 
 ipcMain.handle('setup:load', () => {
-  const lanUrls = [];
-  for (const ifaces of Object.values(networkInterfaces())) {
+  const virtual = /vethernet|wsl|hyper-v|vmware|virtualbox|vbox|docker|loopback|tailscale/i;
+  const raw = [];
+  for (const [name, ifaces] of Object.entries(networkInterfaces())) {
     for (const info of ifaces ?? []) {
-      if (info.family === 'IPv4' && !info.internal) lanUrls.push(`http://${info.address}:4314`);
+      if (info.family === 'IPv4' && !info.internal && !info.address.startsWith('169.254.')) {
+        raw.push({ url: `http://${info.address}:4314`, virtual: virtual.test(name) || info.address.startsWith('192.168.56.') });
+      }
     }
   }
+  raw.sort((a, b) => Number(a.virtual) - Number(b.virtual));
+  const lanUrls = raw.map((x) => x.url);
   return {
     saved: load(),
     lanUrls,

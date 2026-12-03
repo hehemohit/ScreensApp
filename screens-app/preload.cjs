@@ -6,4 +6,4 @@
 const { contextBridge } = require('electron');
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`--df26-${name}=`))?.slice(`--df26-${name}=`.length) ?? '';
-contextBridge.exposeInMainWorld('df26', { ams: arg('ams'), pin: arg('pin'), capture: arg('capture'), app: true });
+contextBridge.exposeInMainWorld('df26', { ams: arg('ams'), pin: arg('pin'), capture: arg('capture'), label: arg('label'), app: true });

@@ -3,6 +3,7 @@
 // or login required.
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { hostname, networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { Server } from 'socket.io';
 import {
@@ -197,10 +198,48 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   const me = { email: 'stage@ccdpune.local', name: 'CCD Pune Stage', gates: ['stage', 'qa', 'settings', 'sound'] };
 
   let io;
+  let boundPort = port;
+  const connections = new Map();
+  const approvedPairs = new Set();
+
+  const normalizeIp = (addr) => {
+    const s = String(addr ?? '').replace(/^::ffff:/, '');
+    return s === '::1' ? '127.0.0.1' : s || '127.0.0.1';
+  };
+  const isLoopbackIp = (ip) => ip === '127.0.0.1' || ip === '::1' || ip === 'localhost';
+  const getLanUrls = () => {
+    const virtual = /vethernet|wsl|hyper-v|vmware|virtualbox|vbox|docker|loopback|tailscale/i;
+    const raw = [];
+    for (const [name, ifaces] of Object.entries(networkInterfaces())) {
+      for (const info of ifaces ?? []) {
+        if (info.family === 'IPv4' && !info.internal && !info.address.startsWith('169.254.')) {
+          raw.push({ url: `http://${info.address}:${boundPort}`, virtual: virtual.test(name) || info.address.startsWith('192.168.56.') });
+        }
+      }
+    }
+    raw.sort((a, b) => Number(a.virtual) - Number(b.virtual));
+    return raw.map((x) => x.url);
+  };
+  const connectionSnapshot = () => ({
+    head: { host: hostname(), port: boundPort, lanUrls: getLanUrls() },
+    connections: Array.from(connections.values()).map(({ socket: _s, ...rest }) => rest),
+  });
+  const seenSnapshot = () => Object.fromEntries(SCREEN_IDS.map((id) => [id, state.screens[id]?.last_seen ?? null]));
+  const broadcastConnections = () => {
+    if (!io) return;
+    io.emit('connections', connectionSnapshot());
+    io.emit('seen', seenSnapshot());
+  };
   const broadcast = () => {
     if (!io) return;
-    io.emit('view', currentView());
-    io.emit('board', currentBoard());
+    const v = currentView();
+    const b = currentBoard();
+    for (const c of connections.values()) {
+      if (c.status === 'approved') {
+        c.socket.emit('view', v);
+        c.socket.emit('board', b);
+      }
+    }
   };
 
   const applyLocalPress = (raw) => {
@@ -322,6 +361,47 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     }
 
     if (req.method === 'GET' && path === '/api/ams/sound/pa') return sendJson(res, 200, { items: [] });
+    if (req.method === 'GET' && path === '/api/ams/stage/connections') {
+      return sendJson(res, 200, connectionSnapshot());
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/connections/approve') {
+      const b = await readJsonBody(req);
+      const entry = connections.get(String(b?.id ?? ''));
+      if (!entry) return sendJson(res, 404, { error: 'not-found' });
+      entry.status = 'approved';
+      entry.lastSeen = new Date().toISOString();
+      if (entry.kind === 'screen') {
+        approvedPairs.add(`${entry.ip}::${entry.screen}`);
+        if (state.screens[entry.screen]) state.screens[entry.screen].last_seen = entry.lastSeen;
+      }
+      entry.socket.emit('connection-status', { status: 'approved', screen: entry.screen, ip: entry.ip });
+      entry.socket.emit('view', currentView());
+      entry.socket.emit('board', currentBoard());
+      broadcastConnections();
+      return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/connections/reject') {
+      const b = await readJsonBody(req);
+      const entry = connections.get(String(b?.id ?? ''));
+      if (!entry) return sendJson(res, 404, { error: 'not-found' });
+      entry.status = 'rejected';
+      approvedPairs.delete(`${entry.ip}::${entry.screen}`);
+      entry.socket.emit('connection-status', { status: 'rejected', screen: entry.screen, ip: entry.ip });
+      setTimeout(() => entry.socket.disconnect(true), 100);
+      broadcastConnections();
+      return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/connections/disconnect') {
+      const b = await readJsonBody(req);
+      const entry = connections.get(String(b?.id ?? ''));
+      if (!entry) return sendJson(res, 404, { error: 'not-found' });
+      approvedPairs.delete(`${entry.ip}::${entry.screen}`);
+      entry.socket.emit('connection-status', { status: 'rejected', screen: entry.screen, ip: entry.ip });
+      setTimeout(() => entry.socket.disconnect(true), 100);
+      connections.delete(entry.id);
+      broadcastConnections();
+      return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
+    }
     if (req.method === 'POST' && path === '/api/ams/stage/decks/fetch') return sendJson(res, 200, { results: [], decks: {} });
     if (req.method === 'GET' && path.startsWith('/api/ams/decks/') && decksDir) {
       const slug = /^\/api\/ams\/decks\/([a-z0-9-]+)\.pdf$/i.exec(path)?.[1];
@@ -345,19 +425,61 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   io.on('connection', (socket) => {
     const auth = socket.handshake.auth ?? {};
     const screenName = SCREEN_IDS.includes(auth.screen) ? auth.screen : null;
-    if (screenName && state.screens[screenName]) {
-      state.screens[screenName].last_seen = new Date().toISOString();
+    const isPreview = !!auth.preview;
+    const kind = screenName ? 'screen' : 'console';
+    const ip = normalizeIp(socket.handshake.address);
+    const local = isLoopbackIp(ip);
+    const pairKey = `${ip}::${screenName ?? 'console'}`;
+    const autoApprove = kind === 'console' || local || isPreview || approvedPairs.has(pairKey);
+    const nowIso = new Date().toISOString();
+
+    const entry = {
+      id: socket.id,
+      kind,
+      screen: screenName ?? 'console',
+      ip,
+      local,
+      preview: isPreview,
+      label: typeof auth.label === 'string' && auth.label.trim() ? auth.label.trim().slice(0, 48) : (local ? 'This PC' : ip),
+      status: autoApprove ? 'approved' : 'pending',
+      connectedAt: nowIso,
+      lastSeen: nowIso,
+      socket,
+    };
+    connections.set(socket.id, entry);
+
+    if (autoApprove) {
+      if (screenName && state.screens[screenName] && !isPreview) {
+        state.screens[screenName].last_seen = nowIso;
+      }
+      socket.emit('connection-status', { status: 'approved', screen: entry.screen, ip });
+      socket.emit('view', currentView());
+      socket.emit('board', currentBoard());
+      if (kind === 'console') socket.emit('connections', connectionSnapshot());
+    } else {
+      socket.emit('connection-status', { status: 'pending', screen: entry.screen, ip });
     }
-    socket.emit('view', currentView());
-    socket.emit('board', currentBoard());
+    broadcastConnections();
 
     socket.on('beat', () => {
-      if (screenName && state.screens[screenName]) {
-        state.screens[screenName].last_seen = new Date().toISOString();
+      const e = connections.get(socket.id);
+      if (!e) return;
+      const t = new Date().toISOString();
+      e.lastSeen = t;
+      if (e.status === 'approved' && screenName && state.screens[screenName] && !isPreview) {
+        state.screens[screenName].last_seen = t;
       }
+      broadcastConnections();
     });
     socket.on('clicker', (dir) => {
-      if (dir === 'next' || dir === 'prev') applyLocalPress({ do: 'slide', dir, pages: 0 });
+      const e = connections.get(socket.id);
+      if (e?.status === 'approved' && (dir === 'next' || dir === 'prev')) {
+        applyLocalPress({ do: 'slide', dir, pages: 0 });
+      }
+    });
+    socket.on('disconnect', () => {
+      connections.delete(socket.id);
+      broadcastConnections();
     });
   });
 
@@ -365,6 +487,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     server.once('error', reject);
     server.listen(port, '0.0.0.0', () => resolve(server.address().port));
   });
+  boundPort = listenPort;
 
   return {
     port: listenPort,

@@ -87,6 +87,12 @@ export function Screen({ screen }: { screen: ScreenId }) {
   if (feed.refused === 'no-pin') {
     return <Notice settings={settings} kicker={`${NAME[screen]} · /${screen}`} title="No PIN is set for the screens yet." waiting>The organiser sets it on the Stage screen, and this screen starts by itself once it is.</Notice>;
   }
+  if (feed.refused === 'pending') {
+    return <Notice settings={settings} kicker={`${NAME[screen]} · /${screen}`} title="Waiting for approval on the Console." waiting>The Head console received this screen’s connection request. Click Connect / Allow on the Console to go live.</Notice>;
+  }
+  if (feed.refused === 'rejected') {
+    return <Notice settings={settings} kicker={`${NAME[screen]} · /${screen}`} title="Connection declined by the Console.">Ask the stage operator to allow this screen, or reload to try again.</Notice>;
+  }
   // A preview on the Stage screen whose pass was refused tells the page around it, which mints a fresh one (21 Oct).
   if (feed.refused && pass && window.parent !== window) window.parent.postMessage({ df26: 'preview-refused', screen }, '*');
   if (feed.refused) {
