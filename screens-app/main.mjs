@@ -394,7 +394,7 @@ ipcMain.handle('setup:pair', async (_e, rawUrl, rawPin) => {
   }
 });
 
-ipcMain.handle('setup:load', () => {
+ipcMain.handle('setup:load', async () => {
   const virtual = /vethernet|wsl|hyper-v|vmware|virtualbox|vbox|docker|loopback|tailscale/i;
   const raw = [];
   for (const [name, ifaces] of Object.entries(networkInterfaces())) {
@@ -406,11 +406,37 @@ ipcMain.handle('setup:load', () => {
   }
   raw.sort((a, b) => Number(a.virtual) - Number(b.virtual));
   const lanUrls = raw.map((x) => x.url);
+  let headPin = '';
+  if (localBackend?.url) {
+    try {
+      const r = await net.fetch(`${localBackend.url}/api/ams/stage/pin`, { cache: 'no-store' });
+      if (r.ok) headPin = String((await r.json()).pin ?? '');
+    } catch { /* ignore */ }
+  }
   return {
     saved: load(),
     lanUrls,
+    headPin,
     displays: screen.getAllDisplays().map((d) => ({ id: d.id, width: d.bounds.width, height: d.bounds.height, scale: d.scaleFactor, primary: d.id === screen.getPrimaryDisplay().id, label: d.label })),
   };
+});
+
+ipcMain.handle('setup:setHeadPin', async (_e, rawPin) => {
+  if (!localBackend?.url) return { ok: false, why: 'Local Hub server is not running.' };
+  const pin = String(rawPin ?? '').trim();
+  if (pin && !/^\d{6}$/.test(pin)) return { ok: false, why: 'PIN must be 6 digits (or leave empty for a random PIN).' };
+  try {
+    const r = await net.fetch(`${localBackend.url}/api/ams/stage/pin`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(pin ? { pin } : {}),
+    });
+    if (!r.ok) return { ok: false, why: `Hub answered ${r.status}.` };
+    const data = await r.json();
+    return { ok: true, pin: String(data.pin ?? '') };
+  } catch {
+    return { ok: false, why: 'Could not update Hub PIN.' };
+  }
 });
 
 /**
