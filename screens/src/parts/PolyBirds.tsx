@@ -26,7 +26,7 @@ const FLOCK: BirdPath[] = [
   { cx: 0.14, cy: 0.26, rx: 0.12, ry: 0.09, fx: 0.27, fy: 0.43, phase: 1.3, size: 58, fill: '#4285f4', shade: '#2a62bd', belly: '#7ab0ff', flapMs: 800 },
 ];
 
-export function PolyBirds({ W, H }: { W: number; H: number }) {
+export function PolyBirds({ W, H, zIndex = 3 }: { W: number; H: number; zIndex?: number }) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const scale = Math.max(0.6, Math.min(1.35, H / 1080));
 
@@ -63,7 +63,7 @@ export function PolyBirds({ W, H }: { W: number; H: number }) {
   }, [W, H]);
 
   return (
-    <div className="abs" style={{ inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 3, contain: 'layout style paint' }}>
+    <div className="abs" style={{ inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex, contain: 'layout style paint' }}>
       {FLOCK.map((b, i) => {
         const w = Math.round(b.size * scale * 1.45);
         const h = Math.round(b.size * scale);

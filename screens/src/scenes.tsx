@@ -230,6 +230,15 @@ export function Break({ g, view, board, now, showWada = true }: { g: Geometry; v
   const hrs = String(Math.floor(leftMs / 3_600_000)).padStart(2, '0');
   const mins = String(Math.floor((leftMs % 3_600_000) / 60_000)).padStart(2, '0');
   const secs = String(Math.floor((leftMs % 60_000) / 1000)).padStart(2, '0');
+  const isLunch = st.slug === 'lunch';
+  const isActivity = !!st.slug?.startsWith('activity-buffer');
+  const pillBg = isLunch ? '#f9ab00' : isActivity ? '#4285f4' : '#34a853';
+  const pillInk = isActivity ? '#f0f0f0' : '#1e1e1e';
+  const kicker = isLunch
+    ? 'LUNCH BREAK · FUEL UP & NETWORK'
+    : isActivity
+      ? 'ACTIVITY & BUFFER · VISIT BOOTHS & CONNECT'
+      : 'BREAK · BACK SHORTLY';
   return (
     <>
       {showWada && (
@@ -238,7 +247,7 @@ export function Break({ g, view, board, now, showWada = true }: { g: Geometry; v
           <div className="abs" style={{ inset: 0, pointerEvents: 'none', zIndex: 1 }}>
             <Wada3DCanvas
               colors="four"
-              view="low"
+              view={isLunch ? 'bird' : isActivity ? 'worm' : 'low'}
               dropIn
               focusStyle={{ left: wadaX, top: g.H - wadaH, width: wadaW, height: wadaH }}
             />
@@ -254,15 +263,24 @@ export function Break({ g, view, board, now, showWada = true }: { g: Geometry; v
           width: half,
           height: Math.round(g.H * 0.72),
           transform: 'translateY(-50%)',
-          background: 'radial-gradient(ellipse 56% 54% at 45% 50%, rgba(30, 30, 30, 0.88) 0%, rgba(30, 30, 30, 0.45) 58%, rgba(30, 30, 30, 0) 100%)',
+          background: isLunch
+            ? 'radial-gradient(ellipse 56% 54% at 45% 50%, rgba(42, 32, 14, 0.86) 0%, rgba(30, 30, 30, 0.45) 58%, rgba(30, 30, 30, 0) 100%)'
+            : isActivity
+              ? 'radial-gradient(ellipse 56% 54% at 45% 50%, rgba(16, 28, 46, 0.88) 0%, rgba(30, 30, 30, 0.45) 58%, rgba(30, 30, 30, 0) 100%)'
+              : 'radial-gradient(ellipse 56% 54% at 45% 50%, rgba(30, 30, 30, 0.88) 0%, rgba(30, 30, 30, 0.45) 58%, rgba(30, 30, 30, 0) 100%)',
           pointerEvents: 'none',
           zIndex: 3,
         }}
       />
-      <div className="abs" style={{ left: g.pad * 2, top: g.S.y, width: half - g.pad * 3, height: g.S.h, display: 'grid', alignContent: 'center', gap: Math.round(g.pad * 0.7), zIndex: 4 }}>
-        <span style={{ justifySelf: 'start', border: '2px solid #f0f0f0', borderRadius: 999, padding: '6px 16px', fontSize: Math.round(g.floor * 0.8), fontWeight: 600, background: '#34a853', color: '#1e1e1e' }}>
-          {here?.title ?? 'Break'}
-        </span>
+      <div className="abs" style={{ left: g.pad * 2, top: g.S.y, width: half - g.pad * 3, height: g.S.h, display: 'grid', alignContent: 'center', gap: Math.round(g.pad * 0.62), zIndex: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: Math.round(g.pad * 0.45), flexWrap: 'wrap' }}>
+          <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '6px 16px', fontSize: Math.round(g.floor * 0.8), fontWeight: 700, background: pillBg, color: pillInk }}>
+            {here?.title ?? 'Break'}
+          </span>
+          <span className="eyebrow" style={{ fontSize: Math.round(g.floor * 0.68), color: '#c8c8c8', letterSpacing: '0.08em' }}>
+            {kicker}
+          </span>
+        </div>
         <CountdownTiles hours={hrs} mins={mins} secs={secs} size={Math.min(Math.round(g.H * 0.08), Math.floor((half - g.pad * 3) / 9.5))} />
         {next && (
           <TicketStub
@@ -283,7 +301,7 @@ export function Break({ g, view, board, now, showWada = true }: { g: Geometry; v
 }
 
 /** A tier's tile height, of the wall's height: the sponsors by tier, the communities and the companies a step under. */
-const TILE: Record<string, number> = { platinum: 0.18, gold: 0.14, silver: 0.11, community: 0.11, podcast: 0.13, presentation: 0.13, 'partner-community': 0.11, company: 0.09 };
+const TILE: Record<string, number> = { title: 0.30, platinum: 0.28, gold: 0.24, silver: 0.16, ticketing: 0.22, community: 0.16, podcast: 0.20, presentation: 0.20, 'partner-community': 0.20, company: 0.13 };
 const tileH = (tier: string) => TILE[tier] ?? 0.09;
 
 type Named = { name: string; logo: string | null };
@@ -331,7 +349,9 @@ export function partnerLayout(sections: Sectioned[], W: number, H: number, wallH
   };
   const heightOf = (s: Sectioned, w: number, k: number) => headH + s.tiers.reduce((a, t) => {
     const h = wallH * tileH(t.tier) * k, r = rows(t.partners, h, w);
-    return a + (showLabel(s, t) ? labelH : 0) + r * h + (r - 1) * tileGap + tileGap;
+    const hasLogo = t.partners.some((p) => !!p.logo);
+    const rowH = h + (hasLogo ? Math.round(h * 0.28) : 0);
+    return a + (showLabel(s, t) ? labelH : 0) + r * rowH + (r - 1) * tileGap + tileGap;
   }, 0);
   const fits = (k: number) => {
     const w = widths(k);
@@ -389,42 +409,62 @@ export function Partners({ g, board, only }: { g: Geometry; board: Board | null;
                         const isSquare = !!p.logo;
                         const tileWidth = isSquare ? h : Math.round(Math.min(L.tileW(h, p), L.widths[si]));
                         return (
-                          <div key={p.name} className="card m-pop" style={{
-                            height: h,
+                          <div key={p.name} className="m-pop" style={{
+                            display: 'grid',
+                            justifyItems: 'center',
+                            alignContent: 'start',
+                            gap: Math.round(h * 0.06),
                             width: tileWidth,
-                            minWidth: isSquare ? h : undefined,
-                            aspectRatio: isSquare ? '1 / 1' : undefined,
-                            padding: Math.round(h * 0.08),
-                            borderRadius: Math.round(h * 0.14),
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxSizing: 'border-box',
-                            background: '#fff',
-                            overflow: 'hidden',
                             ...at(stagger(i, 500))
                           }}>
-                            {p.logo
-                              ? <img
-                                  src={`${assets}/${p.logo}`}
-                                  alt={p.name}
-                                  style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    maxWidth: '100%',
-                                    maxHeight: '100%',
-                                    objectFit: 'contain',
-                                    display: 'block'
-                                  }}
-                                  onError={(e) => {
-                                    const img = e.currentTarget;
-                                    const fallback = import.meta.env.VITE_ASSETS_URL || 'http://localhost:8055/assets';
-                                    if (!img.src.startsWith(fallback)) {
-                                      img.src = `${fallback}/${p.logo}`;
-                                    }
-                                  }}
-                                />
-                              : <span className="headline" style={{ fontSize: font, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{p.name}</span>}
+                            <div className="card" style={{
+                              height: h,
+                              width: tileWidth,
+                              minWidth: isSquare ? h : undefined,
+                              aspectRatio: isSquare ? '1 / 1' : undefined,
+                              padding: Math.round(h * 0.08),
+                              borderRadius: Math.round(h * 0.14),
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              boxSizing: 'border-box',
+                              background: '#fff',
+                              overflow: 'hidden',
+                            }}>
+                              {p.logo
+                                ? <img
+                                    src={p.logo.startsWith('/') || /^https?:\/\//i.test(p.logo) ? p.logo : `${assets}/${p.logo}`}
+                                    alt={p.name}
+                                    style={{
+                                      width: '100%',
+                                      height: '100%',
+                                      maxWidth: '100%',
+                                      maxHeight: '100%',
+                                      objectFit: 'contain',
+                                      display: 'block'
+                                    }}
+                                    onError={(e) => {
+                                      const img = e.currentTarget;
+                                      const fallback = import.meta.env.VITE_ASSETS_URL || 'http://localhost:8055/assets';
+                                      if (!img.src.startsWith(fallback)) {
+                                        img.src = `${fallback}/${p.logo}`;
+                                      }
+                                    }}
+                                  />
+                                : <span className="headline" style={{ fontSize: font, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{p.name}</span>}
+                            </div>
+                            {p.logo && (
+                              <div style={{
+                                width: tileWidth,
+                                fontSize: Math.max(Math.round(g.floor * 0.48), Math.round(h * 0.1)),
+                                fontWeight: 600,
+                                lineHeight: 1.15,
+                                textAlign: 'center',
+                                color: '#f0f0f0',
+                              }}>
+                                {p.name}
+                              </div>
+                            )}
                           </div>
                         );
                       })}

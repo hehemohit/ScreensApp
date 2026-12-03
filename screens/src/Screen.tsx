@@ -18,7 +18,7 @@ import { TestCtx } from './TestCard.tsx';
 const NAME: Record<ScreenId, string> = { wall: 'The LED wall', ring: 'The LED wall', speaker: 'The speaker’s screen', tv: 'The LED TVs', podium: 'The podium' };
 
 const DEFAULTS: Record<ScreenId, ScreenSettings> = {
-  wall: { id: 'wall', width: 3840, height: 1152, aspect: '16:9', seam_x: 0, slide: slideWindow(3840, 1152), slide_set: false, last_seen: null },
+  wall: { id: 'wall', width: 3840, height: 1200, aspect: '16:9', seam_x: 0, slide: slideWindow(3840, 1200), slide_set: false, last_seen: null },
   ring: { id: 'ring', width: 4352, height: 512, aspect: '16:9', seam_x: 0, slide: slideWindow(4352, 512), slide_set: false, last_seen: null },
   speaker: { id: 'speaker', width: 1920, height: 1080, aspect: '16:9', seam_x: 0, slide: slideWindow(1920, 1080), slide_set: false, last_seen: null },
   tv: { id: 'tv', width: 1920, height: 1080, aspect: '16:9', seam_x: 0, slide: slideWindow(1920, 1080), slide_set: false, last_seen: null },
@@ -74,7 +74,7 @@ export function Screen({ screen }: { screen: ScreenId }) {
   // Today's decks fetched and kept as soon as the board names them, so a slide is there before it is wanted, and when the internet is not.
   const decks = feed.board?.decks;
   useEffect(() => {
-    if (!decks || (screen !== 'wall' && screen !== 'speaker')) return;
+    if (!decks || (screen !== 'wall' && screen !== 'speaker' && screen !== 'tv')) return;
     for (const [slug, d] of Object.entries(decks)) if ('pages' in d) void loadDeck(deckUrl(slug, d.v, amsBase())).catch(() => {});
   }, [decks, screen]);
 
@@ -104,7 +104,7 @@ export function Screen({ screen }: { screen: ScreenId }) {
       <div className="screen" style={{ width: settings.width, height: settings.height }}>
         {screen === 'wall' && <Wall feed={feed} settings={settings} armed={armed} preview={preview} copy={!!pass} demo={demo} />}
         {screen === 'speaker' && <Speaker feed={feed} settings={settings} />}
-        {screen === 'tv' && <TV feed={feed} settings={settings} />}
+        {screen === 'tv' && <TV feed={feed} settings={settings} copy={!!pass} demo={demo} />}
         {screen === 'podium' && <Podium feed={feed} settings={settings} />}
         {/* Owed one click before the opener may play its sound. The vendor clicks it while setting up; it is on the checklist. */}
         {!armed && (

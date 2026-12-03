@@ -48,9 +48,12 @@ export const assetBase = (assets?: string | null): string => {
   return import.meta.env.VITE_ASSETS_URL || 'http://localhost:8055/assets';
 };
 
-/** A square photo at the size it is drawn, from Directus' public assets. */
-export const photoUrl = (board: Board, id: string | null, size: number): string | null =>
-  id ? `${assetBase(board.assets)}/${id}?width=${size}&height=${size}&fit=cover&format=webp` : null;
+/** A square photo at the size it is drawn, from local assets or Directus' public assets. */
+export const photoUrl = (board: Board, id: string | null, size: number): string | null => {
+  if (!id) return null;
+  if (id.startsWith('/') || /^https?:\/\//i.test(id)) return id;
+  return `${assetBase(board.assets)}/${id}?width=${size}&height=${size}&fit=cover&format=webp`;
+};
 
 export const initials = (name: string): string =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();

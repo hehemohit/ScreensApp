@@ -1,7 +1,7 @@
 // Shaniwar Wada hero landmark & CCD Pune track strip (06 · Shaniwar Wada-html/Wada.dc.html).
 import type { Board } from '@ams/stage-rules.ts';
 import { sessionsOf } from '../plan.ts';
-import { CloudMark, FOUR_COLORS } from './Logo.tsx';
+import { CloudMark, FOUR_COLORS, logoWidth } from './Logo.tsx';
 import type { Geometry } from '../Wall.tsx';
 
 /** Shaniwar Wada line art: Off White stroke, Blue 500 gate, Yellow 600 flag, anchored low. */
@@ -44,7 +44,8 @@ export function Wada3DHero({
 export function CloudTrack({ g, board, slug }: { g: Geometry; board: Board | null; slug: string | null }) {
   const top = g.S.y + g.S.h;
   const h = g.H - top;
-  const x0 = g.pad * 2 + Math.round(h * 4.2);
+  const logoW = logoWidth(Math.round(h * 0.62), 'compact');
+  const x0 = g.pad * 2 + logoW + Math.round(g.pad * 1.1);
   const w = g.W - x0 - g.pad * 2;
   const talks = (board ? sessionsOf(board) : []).filter((s) => s.session_type === 'talk');
   const idx = slug ? talks.findIndex((s) => s.slug === slug) : -1;
@@ -75,7 +76,7 @@ export function CloudTrack({ g, board, slug }: { g: Geometry; board: Board | nul
       <div
         className="abs"
         style={{
-          left: `${Math.round(pct * 92)}%`,
+          left: `clamp(${Math.round(h * 0.35)}px, ${Math.round(pct * 100)}%, calc(100% - ${Math.round(h * 0.35)}px))`,
           top: '50%',
           transform: 'translate(-50%, -50%)',
           transition: 'left 600ms cubic-bezier(.2,.7,.2,1)',

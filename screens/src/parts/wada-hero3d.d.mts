@@ -1,5 +1,5 @@
 export type WadaColorway = 'classic' | 'four' | 'blue' | 'white' | 'charcoal' | 'green' | 'red' | 'yellow' | 'sandstone';
-export type WadaView = 'low' | 'front' | 'frontlow' | 'left' | 'right' | 'high' | 'bird' | 'worm' | 'gate';
+export type WadaView = 'low' | 'front' | 'frontlow' | 'left' | 'right' | 'high' | 'bird' | 'worm' | 'gate' | 'scenery';
 
 export function createHeroScene(
   container: HTMLElement,

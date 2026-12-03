@@ -686,19 +686,21 @@ export type Partner = { name: string; logo: string | null; tier: string };
 
 /** The site's three partner lists, in its order, each with the tiers it holds, top first (src/lib/transforms.ts). */
 export const PARTNER_SECTIONS = [
-  { id: 'sponsors', label: 'Our partners', tiers: ['platinum', 'gold', 'silver', 'community'] },
+  { id: 'sponsors', label: 'Our partners', tiers: ['title', 'platinum', 'gold', 'silver', 'ticketing', 'community'] },
   { id: 'community', label: 'Community partners', tiers: ['podcast', 'presentation', 'partner-community'] },
   { id: 'companies', label: 'Partner companies', tiers: ['company'] },
 ] as const;
 
 /** A tier's own label inside its section; empty where the section's heading says it already. */
 export const TIER_LABEL: Record<string, string> = {
-  platinum: 'Platinum', gold: 'Gold', silver: 'Silver', community: 'Community',
+  title: 'Title sponsor', platinum: 'Platinum', gold: 'Gold', silver: 'Silver', ticketing: 'Ticketing partner', community: 'Community',
   podcast: 'Podcast partner', presentation: 'Presentation partner', 'partner-community': 'Community', company: '',
 };
 
 /** What a partner is, said on one line of a board (the 360°, the TVs). */
 export function partnerKind(tier: string): string {
+  if (tier === 'title') return 'TITLE SPONSOR';
+  if (tier === 'ticketing') return 'TICKETING PARTNER';
   if (tier === 'podcast') return 'PODCAST PARTNER';
   if (tier === 'presentation') return 'PRESENTATION PARTNER';
   if (tier === 'partner-community') return 'COMMUNITY PARTNER';

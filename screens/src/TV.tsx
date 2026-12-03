@@ -5,24 +5,34 @@
 // by people walking past, so the board is two rows at most, large, with the
 // rail scenery along the foot unless it is off. No band across the top (the
 // organiser, 22 Oct).
-import { textFloor, type ScreenSettings } from '@ams/stage-rules.ts';
-import type { Feed } from './feed.ts';
+import { textFloor, tvModeAt, wallSceneAt, type ScreenSettings } from '@ams/stage-rules.ts';
+import { amsBase, type Feed } from './feed.ts';
 import { countdownText, useServerNow } from './clock.ts';
 import { Fit } from './Fit.tsx';
 import { FourColorBar, Logo } from './parts/Logo.tsx';
-import { BuildLogo } from './parts/Motion.tsx';
+import { BuildLogo, useCalm } from './parts/Motion.tsx';
 import { WadaLineArt } from './parts/ShaniwarWada.tsx';
+import { Wada3DCanvas } from './parts/Wada3DCanvas.tsx';
+import { PolyBirds } from './parts/PolyBirds.tsx';
 import { Screensaver } from './Screensaver.tsx';
 import { SplitFlap } from './parts/SplitFlap.tsx';
+import { Slide, useFailedDecks } from './parts/Slide.tsx';
+import { LaptopFeed, LaptopPanel } from './parts/Laptop.tsx';
+import { appCapture, captureWanted, useCapture } from './capture.ts';
+import { slidesDrawn } from './decks.ts';
+import { walkingOn } from './motion.ts';
 import { TestCard } from './TestCard.tsx';
 import { ROTATE_MS, ringFace, type RingFace, type RingRow } from './ring.ts';
-import { cellFor, textOn } from './plan.ts';
+import { cellFor, talkCard, textOn } from './plan.ts';
 
 /** The share of a TV's height the scenery takes when it is up. */
 export const TV_SCENERY = 0.2;
 
-export function TV({ feed, settings }: { feed: Feed; settings: ScreenSettings }) {
+export function TV({ feed, settings, copy = false, demo = false }: { feed: Feed; settings: ScreenSettings; copy?: boolean; demo?: boolean }) {
   const now = useServerNow(feed.offset);
+  const camOn = captureWanted({ screen: 'tv', copy, demo });
+  const cam = useCapture(camOn, appCapture());
+  const [failed, fail] = useFailedDecks();
   const face = ringFace(feed.view, feed.board, now, 'tv');
   if (face.kind === 'test') return <TestCard screen="tv" settings={settings} />;
   if (face.kind === 'black') return <div className="abs" style={{ inset: 0, background: '#000' }} />;
@@ -38,10 +48,22 @@ export function TV({ feed, settings }: { feed: Feed; settings: ScreenSettings })
     );
   }
 
+  const calm = useCalm();
   const scenery = feed.view?.stage.scenery?.tv ?? true;
   const band = scenery ? Math.round(H * TV_SCENERY) : 0;
   const body = { top: pad, h: H - band - pad * 2 - (scenery ? 0 : pad) };
   const turn = Math.floor(now / ROTATE_MS);
+
+  const view = feed.view;
+  const st = view?.stage;
+  const ws = st ? wallSceneAt(st, now) : null;
+  const talk = st && ws === 'talk' ? talkCard(st.slug, feed.board, st.manual) : null;
+  const walking = st ? walkingOn(st, !!(talk?.speakers[0])) : false;
+  const showSlides = !!view && !!st && tvModeAt(st, now) === 'auto' && ws === 'talk' && !walking;
+  const slides = showSlides ? slidesDrawn(view, feed.board, failed, amsBase()) : null;
+  const frameH = body.h;
+  const frameW = Math.min(W - pad * 2, Math.round((frameH * 16) / 9));
+  const wadaView = face.kind === 'countdown' ? 'high' : face.kind === 'logo' ? 'frontlow' : 'low';
 
   return (
     <>
@@ -51,16 +73,61 @@ export function TV({ feed, settings }: { feed: Feed; settings: ScreenSettings })
           inset: 0,
           pointerEvents: 'none',
           background:
-            'radial-gradient(ellipse 52% 55% at 18% 24%, rgba(66, 133, 244, 0.13) 0%, transparent 70%), '
-            + 'radial-gradient(ellipse 46% 52% at 82% 76%, rgba(52, 168, 83, 0.11) 0%, transparent 72%)',
+            'radial-gradient(ellipse 52% 55% at 18% 24%, rgba(66, 133, 244, 0.14) 0%, transparent 70%), '
+            + 'radial-gradient(ellipse 46% 52% at 82% 76%, rgba(52, 168, 83, 0.12) 0%, transparent 72%), '
+            + 'radial-gradient(ellipse 38% 42% at 50% 18%, rgba(249, 171, 0, 0.08) 0%, transparent 68%)',
         }}
       />
       <div className="abs wada-grid-floor" style={{ inset: 0, opacity: 0.36, pointerEvents: 'none' }} />
-      <div className="abs" style={{ left: pad, top: body.top, width: W - pad * 2, height: body.h, zIndex: 1 }}>
-        <Body face={face} w={W - pad * 2} h={body.h} floor={floor} now={now} scenery={scenery} turn={turn} />
+      <div className="abs" style={{ inset: 0, pointerEvents: 'none', zIndex: 1 }}>
+        <Wada3DCanvas
+          colors="four"
+          view={showSlides ? 'scenery' : wadaView}
+          focusStyle={showSlides
+            ? { left: 0, top: 0, width: W, height: H }
+            : { left: Math.round(W * 0.56), top: Math.round(H * 0.34), width: Math.round(W * 0.44), height: Math.round(H * 0.66) }}
+        />
+      </div>
+      {!calm && face.kind !== 'logo' && <PolyBirds W={W} H={H} zIndex={2} />}
+      {!showSlides && (
+        <div
+          className="abs"
+          style={{
+            left: 0,
+            top: 0,
+            width: Math.round(W * 0.72),
+            height: H,
+            pointerEvents: 'none',
+            zIndex: 2,
+            background: 'radial-gradient(ellipse 68% 64% at 34% 46%, rgba(26, 26, 26, 0.82) 0%, rgba(26, 26, 26, 0.4) 58%, rgba(26, 26, 26, 0) 100%)',
+          }}
+        />
+      )}
+      <div className="abs" style={{ left: pad, top: body.top, width: W - pad * 2, height: body.h, zIndex: 3 }}>
+        {showSlides ? (
+          <div
+            style={{
+              position: 'relative',
+              width: frameW,
+              height: frameH,
+              margin: '0 auto',
+              background: '#141414',
+              border: '3px solid #f0f0f0',
+              borderRadius: 18,
+              boxShadow: '0 20px 56px rgba(0, 0, 0, 0.55)',
+              overflow: 'hidden',
+            }}
+          >
+            {slides
+              ? <Slide url={slides.url} page={slides.page} width={frameW} height={frameH} onFail={fail} />
+              : camOn ? <LaptopFeed stream={cam.stream} signal={cam.signal} floor={floor} /> : <LaptopPanel floor={floor} />}
+          </div>
+        ) : (
+          <Body face={face} w={W - pad * 2} h={body.h} floor={floor} now={now} scenery={scenery} turn={turn} />
+        )}
       </div>
       {scenery && (
-        <div className="abs" style={{ left: pad, right: pad, bottom: Math.round(pad * 0.5), height: Math.round(band * 0.72), display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: pad, zIndex: 2 }}>
+        <div className="abs" style={{ left: pad, right: pad, bottom: Math.round(pad * 0.5), height: Math.round(band * 0.72), display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: pad, zIndex: 4 }}>
           <Logo height={Math.round(band * 0.34)} variant="compact" />
           <div style={{ flex: 1, maxWidth: Math.round(W * 0.36) }}>
             <FourColorBar height={14} gap={14} borderWidth={2} />
@@ -113,8 +180,8 @@ function Block({ row, w, h, floor, ceiling, scenery, turn }: { row: RingRow; w: 
         gridTemplateColumns: `${stripe}px 1fr`,
         gap: Math.round(floor * 0.6),
         alignItems: 'stretch',
-        background: 'rgba(38, 38, 38, 0.72)',
-        border: '2px solid rgba(240, 240, 240, 0.16)',
+        background: 'rgba(26, 26, 26, 0.84)',
+        border: '2px solid rgba(240, 240, 240, 0.22)',
         borderRadius: 14,
         padding: `${Math.round(floor * 0.35)}px ${Math.round(floor * 0.55)}px`,
       }}

@@ -24,6 +24,7 @@ export const WADA_VIEWS = {
   bird: { target: [0, 4, 0], dir: [0.15, 1.2, 1], width: 19, height: 12 },
   worm: { target: [0, 9, 0.5], dir: [0.15, -0.38, 1], width: 19, height: 11 },
   gate: { target: [0, 6.5, 2.5], dir: [0.12, -0.04, 1], width: 9, height: 7 },
+  scenery: { target: [-1.5, 4.5, 0], dir: [0.18, 0.28, 1], width: 42, height: 22 },
 };
 
 function offsetOf(el) {

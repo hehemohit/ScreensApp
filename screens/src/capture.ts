@@ -39,9 +39,9 @@ export function signal(s: { track: Track; lastFrameAt: number | null; now: numbe
 
 export const retryDue = (failedAt: number | null, now: number): boolean => failedAt !== null && now - failedAt >= RETRY_MS;
 
-/** The wall and nothing else opens the card; `copy` is the console's small copy, which comes with a pass. */
+/** The wall and the TVs open the card; `copy` is the console's small copy, which comes with a pass. */
 export const captureWanted = (o: { screen: string; copy: boolean; demo: boolean }): boolean =>
-  o.screen === 'wall' && !o.copy && !o.demo;
+  (o.screen === 'wall' || o.screen === 'tv') && !o.copy && !o.demo;
 
 /** The card this machine was set up with, by name, from the screens app; empty in a browser. */
 export const appCapture = (): string => (globalThis as { df26?: { capture?: string } }).df26?.capture ?? '';

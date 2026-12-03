@@ -243,7 +243,7 @@ export function WalkOn({ g, talk, sp, board, showWada = true }: { g: Geometry; t
       </div>
 
       {/* Compact CCD Pune badge on the bottom-left + CloudTrack progress strip */}
-      <div className="abs m-pop" style={{ left: g.pad * 2, top: g.S.y + g.S.h + Math.round((g.H - (g.S.y + g.S.h)) * 0.14), zIndex: 4, ...at(250) }}>
+      <div className="abs m-pop" style={{ left: g.pad * 2, top: g.S.y + g.S.h + Math.round((g.H - (g.S.y + g.S.h)) * 0.14), zIndex: 5, ...at(250) }}>
         <Logo height={Math.round((g.H - (g.S.y + g.S.h)) * 0.6)} variant="compact" />
       </div>
       <div className="abs" style={{ inset: 0, pointerEvents: 'none', zIndex: 4 }}>

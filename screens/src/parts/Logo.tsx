@@ -11,7 +11,7 @@ export const logoWidth = (height: number, variant: LogoVariant = 'horizontal') =
   if (variant === 'mark') return Math.round(height * 1.45);
   if (variant === 'stacked') return Math.round(height * 1.15);
   if (variant === 'twoline') return Math.round(height * 3.8);
-  if (variant === 'compact') return Math.round(height * 5.2);
+  if (variant === 'compact') return Math.round(height * 7.9);
   return Math.round(height * 7.8);
 };
 

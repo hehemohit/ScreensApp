@@ -68,7 +68,11 @@ describe('which screens open the card', () => {
   it('never the demo loop', () => {
     expect(captureWanted({ screen: 'wall', copy: false, demo: true })).toBe(false);
   });
+  it('the TVs, live or in the app\'s own preview window', () => {
+    expect(captureWanted({ screen: 'tv', copy: false, demo: false })).toBe(true);
+  });
   it('never another screen', () => {
-    expect(captureWanted({ screen: 'tv', copy: false, demo: false })).toBe(false);
+    expect(captureWanted({ screen: 'speaker', copy: false, demo: false })).toBe(false);
+    expect(captureWanted({ screen: 'podium', copy: false, demo: false })).toBe(false);
   });
 });

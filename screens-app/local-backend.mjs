@@ -28,7 +28,7 @@ function defaultScreens() {
     last_seen: null,
   });
   return {
-    wall: mk('wall', 3840, 1152),
+    wall: mk('wall', 3840, 1200),
     ring: mk('ring', 4352, 512),
     speaker: mk('speaker', 1920, 1080),
     tv: mk('tv', 1920, 1080),
@@ -46,44 +46,53 @@ function defaultSchedule() {
   const agenda = [
     { slug: 'welcome-note', title: 'Welcome Note', start_at: at(10, 0), end_at: at(10, 20), session_type: 'talk' },
     { slug: 'keynote', title: 'Keynote (Common)', start_at: at(10, 20), end_at: at(10, 50), session_type: 'talk' },
-    { slug: 'speaker-02', title: 'Speaker 02', start_at: at(10, 50), end_at: at(11, 20), session_type: 'talk' },
-    { slug: 'speaker-03', title: 'Speaker 03', start_at: at(11, 20), end_at: at(11, 50), session_type: 'talk' },
+    { slug: 'asmita-khuspe', title: 'Scaling Agentic Workloads on Kubernetes', start_at: at(10, 50), end_at: at(11, 20), session_type: 'talk' },
+    { slug: 'nikhilesh-tayal', title: 'Engineering Advanced RAG Systems with Gemini on Google Cloud', start_at: at(11, 20), end_at: at(11, 50), session_type: 'talk' },
     { slug: 'activity-buffer-1', title: 'Activity / Buffer (10 mins)', start_at: at(11, 50), end_at: at(12, 0), session_type: 'break' },
-    { slug: 'speaker-04', title: 'Speaker 04', start_at: at(12, 0), end_at: at(12, 30), session_type: 'talk' },
-    { slug: 'speaker-05', title: 'Speaker 05', start_at: at(12, 30), end_at: at(13, 0), session_type: 'talk' },
+    { slug: 'nakul-narang', title: 'Large Scale Enterprise Migration on Google Cloud', start_at: at(12, 0), end_at: at(12, 30), session_type: 'talk' },
+    { slug: 'akshay-nara', title: 'Your Next Caller Is a Bot: Building a Trust Gateway for Agent-to-Agent Customer Service on Google Cloud', start_at: at(12, 30), end_at: at(13, 0), session_type: 'talk' },
     { slug: 'lunch', title: 'Lunch', start_at: at(13, 0), end_at: at(14, 0), session_type: 'break' },
-    { slug: 'speaker-06', title: 'Speaker 06', start_at: at(14, 0), end_at: at(14, 30), session_type: 'talk' },
-    { slug: 'speaker-07-lightning', title: 'Speaker 07 - Lightning', start_at: at(14, 30), end_at: at(14, 45), session_type: 'talk' },
-    { slug: 'speaker-08-lightning', title: 'Speaker 08 - Lightning', start_at: at(14, 45), end_at: at(15, 0), session_type: 'talk' },
-    { slug: 'activity-buffer-2', title: 'Activity / Buffer (10 mins)', start_at: at(15, 0), end_at: at(15, 0), session_type: 'break' },
-    { slug: 'speaker-09', title: 'Speaker 09', start_at: at(15, 0), end_at: at(15, 30), session_type: 'talk' },
-    { slug: 'panel-discussion', title: 'Panel Discussion (45 mins)', start_at: at(15, 30), end_at: at(16, 25), session_type: 'talk' },
+    { slug: 'neel-shah', title: 'Agentic SRE with Google Cloud: Detect, Diagnose, and Remediate Faster', start_at: at(14, 0), end_at: at(14, 30), session_type: 'talk' },
+    { slug: 'sanika-kotgire', title: 'Engineering Persistent Memory for Gemini Agents', start_at: at(14, 30), end_at: at(14, 45), session_type: 'talk' },
+    { slug: 'chinmayi-ds', title: 'Beyond the Endpoint: MCP Authorization with Kuadrant', start_at: at(14, 45), end_at: at(15, 0), session_type: 'talk' },
+    { slug: 'sayed-imran', title: 'Bye Bye Sidekick: Next-Gen Kubernetes Service Mesh without the Overhead', start_at: at(15, 0), end_at: at(15, 30), session_type: 'talk' },
+    { slug: 'panel-discussion', title: "Classroom to Boardroom: AI's Real Impact", start_at: at(15, 30), end_at: at(16, 25), session_type: 'talk' },
     { slug: 'end-note', title: 'End Note / Buffer / Photos + High Tea', start_at: at(16, 25), end_at: at(16, 50), session_type: 'talk' },
   ];
   const lineup = {
     'welcome-note': { track: 'MAIN STAGE', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
-    keynote: { track: 'KEYNOTE', speakers: [{ name: 'Vijay (common)', role: 'Keynote Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-02': { track: 'MAIN STAGE', speakers: [{ name: 'Asmita', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-03': { track: 'MAIN STAGE', speakers: [{ name: 'Neel Shah', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-04': { track: 'MAIN STAGE', speakers: [{ name: 'Akshay', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-05': { track: 'MAIN STAGE', speakers: [{ name: 'Nakul', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-06': { track: 'MAIN STAGE', speakers: [{ name: 'Nikhilesh', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-07-lightning': { track: 'LIGHTNING', speakers: [{ name: 'Sanika', role: 'Lightning Talk', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-08-lightning': { track: 'LIGHTNING', speakers: [{ name: 'Chinmayi D S', role: 'Lightning Talk', company: 'CCD Pune 2026', photo: null }] },
-    'speaker-09': { track: 'MAIN STAGE', speakers: [{ name: 'Sayyed', role: 'Speaker', company: 'CCD Pune 2026', photo: null }] },
-    'panel-discussion': { track: 'PANEL', speakers: [{ name: 'Panelists', role: '45 mins + Stage Setup', company: 'CCD Pune 2026', photo: null }] },
+    keynote: { track: 'KEYNOTE', speakers: [{ name: 'Vijaykumar Jangamashetti (VJ)', role: 'Staff Google Cloud Consulting Architect', company: '', photo: '/ccd/speakers/vijaykumar-jangamashetti.jpg' }] },
+    'asmita-khuspe': { track: 'CLOUD', speakers: [{ name: 'Asmita Khuspe', role: 'Platform Engineer @NCS', company: '', photo: '/ccd/speakers/asmita-khuspe.jpg' }] },
+    'nikhilesh-tayal': { track: 'AI', speakers: [{ name: 'Nikhilesh Tayal', role: 'Founder at AIMLetc', company: '', photo: '/ccd/speakers/nikhilesh-tayal.jpg' }] },
+    'nakul-narang': { track: 'CLOUD', speakers: [{ name: 'Nakul Narang', role: 'Associate Director of Cloud Engineering at Searce', company: 'Leading Large-Scale GCP Migrations', photo: '/ccd/speakers/nakul-narang.png' }] },
+    'akshay-nara': { track: 'AI', speakers: [{ name: 'Akshay Nara', role: 'Senior Manager, AI Solutions at EXL', company: 'Building production voice and agentic AI on Google Cloud', photo: '/ccd/speakers/akshay-nara.jpg' }] },
+    'neel-shah': { track: 'CLOUD', speakers: [{ name: 'Neel Shah', role: 'Developer Advocate · GDE - Cloud', company: '', photo: '/ccd/speakers/neel-shah.jpg' }] },
+    'sanika-kotgire': { track: 'LIGHTNING · AI', speakers: [{ name: 'Sanika Kotgire', role: 'AI/Data Engineer at ZS Associates', company: '', photo: '/ccd/speakers/sanika-kotgire.jpg' }] },
+    'chinmayi-ds': { track: 'LIGHTNING · CLOUD', speakers: [{ name: 'Chinmayi D S', role: 'Software Developer · Open Source Contributor · Community Speaker', company: '', photo: '/ccd/speakers/chinmayi-ds.jpg' }] },
+    'sayed-imran': { track: 'CLOUD', speakers: [{ name: 'Sayed Imran', role: 'Google Developer Expert · Golden Kubestronaut · SRE @ 66degrees', company: '', photo: '/ccd/speakers/sayed-imran.jpg' }] },
+    'panel-discussion': {
+      track: 'PANEL',
+      speakers: [
+        { name: 'Antrixsh Gupta', role: 'Panelist', company: '', photo: null },
+        { name: 'Yogesh Kulkarni', role: 'Panelist', company: '', photo: null },
+        { name: 'Anand Kolharkar', role: 'Panelist', company: '', photo: null },
+        { name: 'Rutuja Udyawar', role: 'Panelist', company: '', photo: null },
+      ],
+    },
     'end-note': { track: 'CLOSING', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
   };
   const partners = [
-    { name: 'Google For Developers', logo: null, tier: 'platinum' },
-    { name: 'GDG Cloud Pune', logo: null, tier: 'gold' },
-    { name: 'Pune Cloud Collective', logo: null, tier: 'gold' },
-    { name: 'Sahyadri Labs', logo: null, tier: 'silver' },
-    { name: 'Deccan Dev Podcast', logo: null, tier: 'podcast' },
-    { name: 'GDG Pune', logo: null, tier: 'partner-community' },
-    { name: 'Women Techmakers Pune', logo: null, tier: 'partner-community' },
-    { name: 'Cloud Native Pune', logo: null, tier: 'partner-community' },
-    { name: 'Flutter Pune', logo: null, tier: 'partner-community' },
+    { name: 'Google for Developers', logo: '/ccd/partners/google-for-developers.png', tier: 'title' },
+    { name: 'KonfHub', logo: '/ccd/partners/konfhub.png', tier: 'ticketing' },
+    { name: 'AI Hackers Collective', logo: '/ccd/partners/ai-hackers-collective.png', tier: 'partner-community' },
+    { name: 'AIDN Pune', logo: '/ccd/partners/aidn-pune.png', tier: 'partner-community' },
+    { name: 'Docker Community Pune', logo: '/ccd/partners/docker-community-pune.png', tier: 'partner-community' },
+    { name: 'FOSS United Pune', logo: '/ccd/partners/foss-united-pune.png', tier: 'partner-community' },
+    { name: 'GDG Pune', logo: '/ccd/partners/gdg-pune.png', tier: 'partner-community' },
+    { name: 'JS Community', logo: '/ccd/partners/js-community.png', tier: 'partner-community' },
+    { name: 'Kotlin User Group Pune', logo: '/ccd/partners/kotlin-user-group-pune.png', tier: 'partner-community' },
+    { name: 'MUG Pune', logo: '/ccd/partners/mug-pune.png', tier: 'partner-community' },
+    { name: 'React Pune', logo: '/ccd/partners/react-pune.png', tier: 'partner-community' },
   ];
   return { agenda, lineup, partners };
 }
@@ -133,17 +142,18 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   }
 
   const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
-  const SCHEDULE_VERSION = 2;
+  const SCHEDULE_VERSION = 7;
   const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
+  const savedScreens = hasCurrentSchedule ? (saved.screens ?? {}) : {};
   const state = {
     scheduleVersion: SCHEDULE_VERSION,
     headPin: /^\d{6}$/.test(String(saved.headPin ?? '')) ? String(saved.headPin) : randomPin(),
     stage: { ...INITIAL_STAGE, ...(saved.stage ?? {}) },
     version: Number(saved.version ?? 1),
-    screens: { ...defaultScreens(), ...(saved.screens ?? {}) },
+    screens: { ...defaultScreens(), ...savedScreens },
     agenda: custom.agenda ?? (hasCurrentSchedule ? saved.agenda : null) ?? seed.agenda,
     lineup: custom.lineup ?? (hasCurrentSchedule ? saved.lineup : null) ?? seed.lineup,
-    partners: custom.partners ?? saved.partners ?? seed.partners,
+    partners: custom.partners ?? (hasCurrentSchedule ? saved.partners : null) ?? seed.partners,
     questions: custom.questions ?? saved.questions ?? [],
     polls: custom.polls ?? saved.polls ?? [],
     nextPollId: Number(saved.nextPollId ?? 1),

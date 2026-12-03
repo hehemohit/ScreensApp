@@ -11,8 +11,9 @@ import { Logo, logoWidth } from './parts/Logo.tsx';
 import { CloudTrack } from './parts/ShaniwarWada.tsx';
 import { Wada3DCanvas } from './parts/Wada3DCanvas.tsx';
 import { PolyBirds } from './parts/PolyBirds.tsx';
+import { PolyTalkDecor } from './parts/PolyTalkDecor.tsx';
 import { ArchPhoto } from './parts/StickerElements.tsx';
-import { Confetti, CountUp, TypeOn, Wipe, at } from './parts/Motion.tsx';
+import { Confetti, CountUp, TypeOn, Wipe, at, useCalm } from './parts/Motion.tsx';
 import { Quote } from './parts/Shapes.tsx';
 import { Depth } from './parts/Depth.tsx';
 import { REVEALED, SceneReveal, useReveals } from './parts/Reveal.tsx';
@@ -49,7 +50,7 @@ export function brandBox(g: Geometry): Rect {
 
 function Brand({ g }: { g: Geometry }) {
   const b = brandBox(g);
-  return <div className="abs m-pop" style={{ left: b.x, top: b.y, ...at(250) }}><Logo height={Math.round(b.h * 0.85)} variant="compact" /></div>;
+  return <div className="abs m-pop" style={{ left: b.x, top: b.y, zIndex: 4, ...at(250) }}><Logo height={Math.round(b.h * 0.85)} variant="compact" /></div>;
 }
 
 /** The scenes that carry the small name board. The walk-in, the opener, the logo and the close carry the logo large instead. */
@@ -83,6 +84,16 @@ export function Wall({ feed, settings, armed, preview, copy, demo }: { feed: Fee
   // Persistent 3D Shaniwar Wada background across scenes that share the 3D valley (so camera glides smoothly instead of remounting)
   const wadaCfg = (() => {
     const wide = g.W / g.H > 2.2;
+    if (ws === 'break' && st.slug === 'lunch') {
+      const wadaW = Math.round(g.W * (wide ? 0.42 : 0.50));
+      const wadaH = Math.round(g.H * (wide ? 0.78 : 0.66));
+      return { view: 'bird' as const, focusStyle: { left: g.W - wadaW, top: g.H - wadaH, width: wadaW, height: wadaH } };
+    }
+    if (ws === 'break' && st.slug?.startsWith('activity-buffer')) {
+      const wadaW = Math.round(g.W * (wide ? 0.40 : 0.48));
+      const wadaH = Math.round(g.H * (wide ? 0.74 : 0.62));
+      return { view: 'worm' as const, focusStyle: { left: g.W - wadaW, top: g.H - wadaH, width: wadaW, height: wadaH } };
+    }
     if (ws === 'countdown' || ws === 'ambient' || ws === 'break') {
       const wadaW = Math.round(g.W * (wide ? 0.36 : 0.46));
       const wadaH = Math.round(g.H * (wide ? 0.68 : 0.58));
@@ -177,6 +188,7 @@ const holeRadius = (size: number) => Math.max(8, Math.round(size * 0.025));
 export const perforationClear = (size: number) => Math.round(holeRadius(size) * 2);
 
 function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view: ScreenView; board: Board | null; failed: ReadonlySet<string>; onFail: (url: string) => void; now: number; cam: { stream: MediaStream | null; signal: Signal } | null }) {
+  const calm = useCalm();
   const st = view.stage;
   const talk = talkCard(st.slug, board, st.manual);
   const colW = g.S.x - 2 * g.pad;
@@ -202,9 +214,11 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
         }}
       />
       <div className="abs wada-grid-floor" style={{ inset: 0, opacity: 0.3, pointerEvents: 'none' }} />
+      {!calm && <PolyBirds W={g.W} H={g.H} zIndex={2} />}
+      <PolyTalkDecor g={g} rightX={rightX} rightW={rightW} calm={calm} />
 
       {/* Left column: speaker sticker card, Google Four bar, and talk title */}
-      <div className="abs" style={{ left: g.pad, top: g.S.y, width: colW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.52) }}>
+      <div className="abs" style={{ left: g.pad, top: g.S.y, width: colW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.52), zIndex: 3 }}>
         {talk && sp && <div className="m-rise" style={at(250)}><CrewCard g={g} talk={talk} sp={sp} board={board} width={colW} /></div>}
         {talk && !sp && <div className="eyebrow m-pop" style={{ fontSize: g.floor, color: textOn(talk.colour), ...at(250) }}>{talk.line} LINE</div>}
         {talk && (
@@ -231,6 +245,7 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
           borderRadius: 18,
           boxShadow: '0 20px 56px rgba(0, 0, 0, 0.55)',
           overflow: 'hidden',
+          zIndex: 3,
         }}
       >
         {slides
@@ -239,7 +254,7 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
       </div>
 
       {/* Right of the window: CCD Pune badge card and now / next; a poll takes the column while it is up. */}
-      <div className="abs" style={{ left: rightX, top: g.S.y, width: rightW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.6) }}>
+      <div className="abs" style={{ left: rightX, top: g.S.y, width: rightW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.6), zIndex: 3 }}>
         {over?.kind === 'poll' && view.poll?.id === over.id ? (
           <div style={{ position: 'relative', height: g.S.h, borderRadius: Math.round(g.pad * 0.9), overflow: 'hidden', boxShadow: `inset 0 0 0 ${Math.max(3, Math.round(g.floor * 0.08))}px var(--ink)` }}>
             <PollPanel key={view.poll.id} poll={view.poll} w={rightW} h={g.S.h} floor={g.floor} compact />

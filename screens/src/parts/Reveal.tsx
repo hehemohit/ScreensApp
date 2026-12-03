@@ -37,7 +37,7 @@ export function revealRadius(ms: number, W: number, H: number): number {
 }
 
 /** The scenes that decrypt in: the opener, and the ones that hold the wall with nothing to say. The rest wipe. */
-export const REVEALED = new Set(['opener', 'logo', 'ambient']);
+export const REVEALED = new Set<string>();
 
 /**
  * The wall's scene, `W` by `H`, decrypted afresh each time `scene` changes --
@@ -58,7 +58,7 @@ export function SceneReveal({ scene, W, H, children }: { scene: string; W: numbe
     return () => cancelAnimationFrame(raf);
   }, [scene, W, H]);
   return (
-    <DecryptReveal origin={origin} radius={radius} style={{ position: 'absolute', inset: 0, width: W, height: H }}
+    <DecryptReveal origin={origin} radius={radius} style={{ position: 'absolute', inset: 0, width: W, height: H, zIndex: 4 }}
       // The wall's own light ground and colours: the cipher in each part's own colour, the decrypting edge in DevFest orange.
       background="#fafafa" color="#ff8d28" colored={1} cell={Math.max(10, Math.round(H / 90))} aspect={0.62}
       softness={REVEAL_SOFTNESS} scramble={0.3} scrambleSpeed={10} edgeWidth={0.18} edgeGlow={1.6} edgeTint={0.6} aberration={6} passthrough={0.08}>

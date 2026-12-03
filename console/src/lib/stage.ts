@@ -114,7 +114,7 @@ export const ASKS_FIRST: Record<Asks, { title: string; sub: string }> = {
   flag: { title: 'Green Flag on the wall', sub: 'the hunt’s last code' },
   feedback: { title: 'Release the feedback form', sub: 'opens on every phone' },
 };
-const ASKS_ORDER: Asks[] = ['raffle', 'flag', 'feedback'];
+const ASKS_ORDER: Asks[] = [];
 
 const KIND: Record<WallScene, RowKind> = {
   test: 'part', walkin: 'part', countdown: 'cue', opener: 'cue', talk: 'talk', break: 'part', sponsors: 'part',
@@ -157,7 +157,7 @@ export function dayRows(cues: Cue[], stage: Stage, info: DayInfo = {}): DayRow[]
     else if (c.scene === 'break') sub = c.target ? `next session ${clock(c.target)}` : 'the break board';
     else if (c.key === 'walkin') sub = c.target ? `walk-in · partners · countdown to ${clock(c.target)}` : 'the walk-in board';
     else if (c.scene === 'opener') sub = 'sound on the wall';
-    else if (c.scene === 'close') sub = 'thank you · feedback QR';
+    else if (c.scene === 'close') sub = 'thank you · CCD Pune 2026';
     if (c.key === 'close') {
       for (const a of ASKS_ORDER) rows.push({ key: `asks:${a}`, time: null, kind: 'asks', title: ASKS_FIRST[a].title, sub: ASKS_FIRST[a].sub, state: 'later', cue: null, asks: a, slug: null, target: null, who: '' });
     }
