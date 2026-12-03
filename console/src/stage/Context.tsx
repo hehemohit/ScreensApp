@@ -210,7 +210,7 @@ export function EverywhereCard({ stage, send }: { stage: Stage; send: Send }) {
           <button type="submit" className="sg-pill" data-line="" disabled={!target}>Count down</button>
         </form>
       )}
-      {held && <button type="button" className="sg-link" onClick={() => void send({ do: 'follow' })}>Let the 360° and the TVs follow the wall again</button>}
+      {held && <button type="button" className="sg-link" onClick={() => void send({ do: 'follow' })}>Let the TVs follow the wall again</button>}
     </Card>
   );
 }

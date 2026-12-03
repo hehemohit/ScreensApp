@@ -116,6 +116,7 @@ export function createHeroScene(container, opts = {}) {
   }
 
   const canvas = renderer.domElement;
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;outline:none;cursor:${reducedMotion ? 'default' : 'grab'};`;
   container.replaceChildren(canvas);
 

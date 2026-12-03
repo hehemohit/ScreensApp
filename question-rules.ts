@@ -15,8 +15,8 @@ export const PER_TALK_MAX = 3;
  * taken from it. This exists so that an unpublished agenda means "we do not
  * know the times" rather than "refuse everybody".
  */
-export const EVENT_DAY_OPENS = Date.parse('2026-11-01T09:00:00+05:30');
-export const EVENT_DAY_CLOSES = Date.parse('2026-11-01T19:00:00+05:30');
+export const EVENT_DAY_OPENS = Date.parse('2026-12-06T09:00:00+05:30');
+export const EVENT_DAY_CLOSES = Date.parse('2026-12-06T19:00:00+05:30');
 
 export type QuestionChecked =
   | { ok: true; body: string; anonymous: boolean }

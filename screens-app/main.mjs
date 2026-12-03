@@ -488,13 +488,26 @@ ipcMain.handle('setup:save', (_e, saved) => {
   return { ok: true };
 });
 
-/** The machine as set up: the console, or its screen (plus Console on Screen 1 in dual-display local mode). */
+function isHubAms(ams) {
+  try {
+    const h = new URL(ams).hostname;
+    return h === '127.0.0.1' || h === 'localhost';
+  } catch { return true; }
+}
+
+/** The machine as set up: the console, or its screen (plus Console on Screen 1 in dual-display local Hub mode). */
 function start() {
+  localBackend?.setBeaconEnabled?.(isHubAms(current?.ams ?? 'http://127.0.0.1:4314'));
   if (current.role === CONSOLE) {
     const old = win; win = null; replaceWindow(old, () => openConsole());
   } else {
     openScreen();
-    if (current.dualConsole && !current.demo && screen.getAllDisplays().length > 1) openConsole();
+    if (current.dualConsole && !current.demo && isHubAms(current.ams) && screen.getAllDisplays().length > 1) {
+      openConsole();
+    } else if (!isHubAms(current.ams) && consoleWin && !consoleWin.isDestroyed()) {
+      consoleWin.close();
+      consoleWin = null;
+    }
   }
 }
 

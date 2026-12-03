@@ -24,6 +24,9 @@ export function Wada3DCanvas({
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
+    // Skip WebGL inside tiny Console iframe thumbnails to avoid GPU context-limit exhaustion
+    const inIframe = (() => { try { return window.self !== window.top; } catch { return true; } })();
+    if (inIframe && (el.clientWidth || 0) < 480) return;
     const ctrl = createHeroScene(el, { colors, view, dropIn, focus: focusStyle ? focusRef.current ?? undefined : undefined });
     sceneRef.current = ctrl;
     return () => {

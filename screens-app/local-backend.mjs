@@ -544,6 +544,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
 
   // Broadcast LAN discovery beacon on UDP 4315 so outgoing laptops automatically find this Head.
   let beaconTimer = null;
+  let beaconEnabled = true;
   let udp = null;
   try {
     udp = createSocket({ type: 'udp4', reuseAddr: true });
@@ -551,6 +552,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     udp.bind(0, () => {
       try { udp.setBroadcast(true); } catch { /* ignore */ }
       const sendBeacon = () => {
+        if (!beaconEnabled) return;
         const urls = getLanUrls();
         if (!urls.length) return;
         const payload = Buffer.from(JSON.stringify({ type: 'ccd-head', host: hostname(), port: boundPort, lanUrls: urls }));
@@ -575,6 +577,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   return {
     port: listenPort,
     url: `http://127.0.0.1:${listenPort}`,
+    setBeaconEnabled: (on) => { beaconEnabled = !!on; },
     close: () => new Promise((resolve) => {
       if (beaconTimer) clearInterval(beaconTimer);
       try { udp?.close(); } catch { /* ignore */ }
