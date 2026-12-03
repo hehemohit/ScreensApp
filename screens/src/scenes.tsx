@@ -247,7 +247,7 @@ export function Break({ g, view, board, now, showWada = true }: { g: Geometry; v
           <div className="abs" style={{ inset: 0, pointerEvents: 'none', zIndex: 1 }}>
             <Wada3DCanvas
               colors="four"
-              view={isLunch ? 'bird' : isActivity ? 'worm' : 'low'}
+              view={isLunch ? 'bird' : isActivity ? 'front' : 'low'}
               dropIn
               focusStyle={{ left: wadaX, top: g.H - wadaH, width: wadaW, height: wadaH }}
             />

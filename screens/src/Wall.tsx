@@ -92,7 +92,7 @@ export function Wall({ feed, settings, armed, preview, copy, demo }: { feed: Fee
     if (ws === 'break' && st.slug?.startsWith('activity-buffer')) {
       const wadaW = Math.round(g.W * (wide ? 0.40 : 0.48));
       const wadaH = Math.round(g.H * (wide ? 0.74 : 0.62));
-      return { view: 'worm' as const, focusStyle: { left: g.W - wadaW, top: g.H - wadaH, width: wadaW, height: wadaH } };
+      return { view: 'front' as const, focusStyle: { left: g.W - wadaW, top: g.H - wadaH, width: wadaW, height: wadaH } };
     }
     if (ws === 'countdown' || ws === 'ambient' || ws === 'break') {
       const wadaW = Math.round(g.W * (wide ? 0.36 : 0.46));
