@@ -83,10 +83,35 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
     api.stage().then((r) => { held.current = null; take(r.stage, r.version); setRead(r); setFailed(false); }).catch(() => setFailed(true));
     api.stageConnections().then(setConnections).catch(() => {});
   }, [take]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const poll = setInterval(() => {
+      api.stageConnections().then(setConnections).catch(() => {});
+    }, 3000);
+    return () => clearInterval(poll);
+  }, [load]);
   // Back from a dropped connection: the stage may have moved without this screen.
   useLive('connect', () => load());
-  useLive<ConnectionsSnapshot>('connections', setConnections);
+  useLive<ConnectionsSnapshot>('connections', (snap) => {
+    console.log('[stage-conn] socket connections update:', snap);
+    setConnections(snap);
+  });
+  useEffect(() => {
+    (window as unknown as Record<string, unknown>).__stageDebug = {
+      connections: () => connections,
+      refresh: () => api.stageConnections().then((s) => { setConnections(s); console.log('[stage-conn] refreshed:', s); return s; }),
+      testPending: () => api.testConnection().then((s) => { setConnections(s); console.log('[stage-conn] test pending:', s); return s; }),
+      approveAll: async () => {
+        const snap = await api.stageConnections();
+        for (const c of snap.connections.filter((x) => x.status === 'pending')) {
+          await api.approveConnection(c.id);
+        }
+        const next = await api.stageConnections();
+        setConnections(next);
+        return next;
+      },
+    };
+  }, [connections]);
   // The day from the agenda the screens are drawing: an edit in the CMS reaches this list as it reaches the wall.
   useLive<Board>('board', (b) => setRead((r) => (r ? {
     ...r, cues: buildCues(b.agenda), decks: b.decks ?? r.decks, agenda: b.agenda,

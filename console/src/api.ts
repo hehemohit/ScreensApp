@@ -205,6 +205,7 @@ export type ConnectionEntry = {
 export type ConnectionsSnapshot = {
   head: { host: string; port: number; lanUrls: string[] };
   connections: ConnectionEntry[];
+  debugEvents?: { at: string; msg: string }[];
 };
 
 export type StageRead = {
@@ -406,6 +407,7 @@ export const api = {
   approveConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/approve', { id }),
   rejectConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/reject', { id }),
   disconnectConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/disconnect', { id }),
+  testConnection: () => post<ConnectionsSnapshot>('/stage/connections/test', {}),
   polls: () => call<{ polls: StagePoll[] }>('/stage/polls'),
   createPoll: (b: PollDraft) => post<{ ok: true; id: number }>('/stage/polls', b),
   editPoll: (id: number, b: PollDraft) => post<{ ok: true }>('/stage/polls/edit', { id, ...b }),

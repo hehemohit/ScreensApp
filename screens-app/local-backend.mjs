@@ -201,6 +201,13 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   let boundPort = port;
   const connections = new Map();
   const approvedPairs = new Set();
+  const debugEvents = [];
+  const logConn = (msg) => {
+    const entry = { at: new Date().toISOString(), msg };
+    debugEvents.unshift(entry);
+    if (debugEvents.length > 30) debugEvents.length = 30;
+    console.log(`[lan-auth] ${msg}`);
+  };
 
   const normalizeIp = (addr) => {
     const s = String(addr ?? '').replace(/^::ffff:/, '');
@@ -223,6 +230,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   const connectionSnapshot = () => ({
     head: { host: hostname(), port: boundPort, lanUrls: getLanUrls() },
     connections: Array.from(connections.values()).map(({ socket: _s, ...rest }) => rest),
+    debugEvents,
   });
   const seenSnapshot = () => Object.fromEntries(SCREEN_IDS.map((id) => [id, state.screens[id]?.last_seen ?? null]));
   const broadcastConnections = () => {
@@ -374,9 +382,12 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
         approvedPairs.add(`${entry.ip}::${entry.screen}`);
         if (state.screens[entry.screen]) state.screens[entry.screen].last_seen = entry.lastSeen;
       }
-      entry.socket.emit('connection-status', { status: 'approved', screen: entry.screen, ip: entry.ip });
-      entry.socket.emit('view', currentView());
-      entry.socket.emit('board', currentBoard());
+      logConn(`APPROVED ${entry.screen} from ${entry.ip} (${entry.id})`);
+      if (entry.socket) {
+        entry.socket.emit('connection-status', { status: 'approved', screen: entry.screen, ip: entry.ip });
+        entry.socket.emit('view', currentView());
+        entry.socket.emit('board', currentBoard());
+      }
       broadcastConnections();
       return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
     }
@@ -386,8 +397,13 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
       if (!entry) return sendJson(res, 404, { error: 'not-found' });
       entry.status = 'rejected';
       approvedPairs.delete(`${entry.ip}::${entry.screen}`);
-      entry.socket.emit('connection-status', { status: 'rejected', screen: entry.screen, ip: entry.ip });
-      setTimeout(() => entry.socket.disconnect(true), 100);
+      logConn(`REJECTED ${entry.screen} from ${entry.ip} (${entry.id})`);
+      if (entry.socket) {
+        entry.socket.emit('connection-status', { status: 'rejected', screen: entry.screen, ip: entry.ip });
+        setTimeout(() => entry.socket.disconnect(true), 100);
+      } else {
+        connections.delete(entry.id);
+      }
       broadcastConnections();
       return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
     }
@@ -396,9 +412,23 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
       const entry = connections.get(String(b?.id ?? ''));
       if (!entry) return sendJson(res, 404, { error: 'not-found' });
       approvedPairs.delete(`${entry.ip}::${entry.screen}`);
-      entry.socket.emit('connection-status', { status: 'rejected', screen: entry.screen, ip: entry.ip });
-      setTimeout(() => entry.socket.disconnect(true), 100);
+      logConn(`DISCONNECTED ${entry.screen} from ${entry.ip} (${entry.id})`);
+      if (entry.socket) {
+        entry.socket.emit('connection-status', { status: 'rejected', screen: entry.screen, ip: entry.ip });
+        setTimeout(() => entry.socket.disconnect(true), 100);
+      }
       connections.delete(entry.id);
+      broadcastConnections();
+      return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/connections/test') {
+      const id = `debug-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+      connections.set(id, {
+        id, kind: 'screen', screen: 'tv', ip: '192.168.1.99', local: false, preview: false,
+        label: 'Debug Test Laptop', status: 'pending', connectedAt: nowIso, lastSeen: nowIso, socket: null,
+      });
+      logConn(`TEST PENDING tv from 192.168.1.99 (${id})`);
       broadcastConnections();
       return sendJson(res, 200, { ok: true, ...connectionSnapshot() });
     }
@@ -424,7 +454,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
 
   io.on('connection', (socket) => {
     const auth = socket.handshake.auth ?? {};
-    const screenName = SCREEN_IDS.includes(auth.screen) ? auth.screen : null;
+    const screenName = (SCREEN_IDS.includes(auth.screen) || auth.screen === 'welcome') ? auth.screen : null;
     const isPreview = !!auth.preview;
     const kind = screenName ? 'screen' : 'console';
     const ip = normalizeIp(socket.handshake.address);
@@ -432,6 +462,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     const pairKey = `${ip}::${screenName ?? 'console'}`;
     const autoApprove = kind === 'console' || local || isPreview || approvedPairs.has(pairKey);
     const nowIso = new Date().toISOString();
+    logConn(`${autoApprove ? 'AUTO-APPROVED' : 'PENDING'} ${kind}:${screenName ?? 'console'} from ${ip} (preview=${isPreview}, local=${local}, id=${socket.id})`);
 
     const entry = {
       id: socket.id,

@@ -246,6 +246,43 @@ export function ConnectionsModal({
               Active Console sessions connected to Head: <b>{onlineConsoles.length}</b>
             </p>
           )}
+
+          {/* Debug Permission Requests */}
+          <div className="rounded-xl border border-dashed border-[var(--line)] bg-[var(--surface)] p-3 grid gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <b className="text-[12px] uppercase tracking-wider text-[var(--ink-2)]">Debug · Permission Requests</b>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="sg-pill"
+                  data-line=""
+                  onClick={() => void api.stageConnections().then(onUpdated)}
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  className="sg-pill"
+                  data-line=""
+                  onClick={() => void api.testConnection().then(onUpdated)}
+                >
+                  Simulate pending request
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] text-[var(--ink-2)]">
+              DevTools command: <code>window.__stageDebug.refresh()</code> · <code>window.__stageDebug.testPending()</code> · <code>window.__stageDebug.approveAll()</code>
+            </p>
+            <div className="max-h-32 overflow-y-auto rounded-lg bg-[var(--paper)] p-2 font-mono text-[11px] text-[var(--ink-2)] grid gap-1">
+              {snapshot?.debugEvents?.length ? snapshot.debugEvents.map((ev, idx) => (
+                <div key={`${ev.at}-${idx}`}>
+                  <span className="text-[var(--ink-3)]">{ev.at.slice(11, 19)}</span> {ev.msg}
+                </div>
+              )) : (
+                <div>No connection events logged yet on this Hub.</div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
