@@ -148,6 +148,8 @@ function towardAms() {
   s.webRequest.onHeadersReceived((d, done) => {
     const h = d.responseHeaders ?? {};
     if (current && d.url.startsWith(current.ams)) {
+      delete h['access-control-allow-origin'];
+      delete h['access-control-allow-credentials'];
       h['Access-Control-Allow-Origin'] = ['app://screens'];
       h['Access-Control-Allow-Credentials'] = ['true'];
     }
@@ -175,6 +177,8 @@ function towardAms() {
     if (toAms(d.url)) {
       // Whichever of ours asked: the console, or a screen's small copy in it.
       const from = /^app:\/\/(console|screens)\b/.exec(d.frame?.url ?? d.referrer ?? '');
+      delete h['access-control-allow-origin'];
+      delete h['access-control-allow-credentials'];
       h['Access-Control-Allow-Origin'] = [from ? `app://${from[1]}` : 'app://console'];
       h['Access-Control-Allow-Credentials'] = ['true'];
     }
