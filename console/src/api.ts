@@ -203,7 +203,7 @@ export type ConnectionEntry = {
   lastSeen: string;
 };
 export type ConnectionsSnapshot = {
-  head: { host: string; port: number; lanUrls: string[] };
+  head: { host: string; port: number; pin?: string; lanUrls: string[] };
   connections: ConnectionEntry[];
   debugEvents?: { at: string; msg: string }[];
 };
@@ -402,7 +402,7 @@ export const api = {
     post<{ ok: true; screens: Record<ScreenId, ScreenSettings> }>('/stage/screens', s),
   previews: () => post<Record<ScreenId, string>>('/stage/previews'),
   screenPin: () => call<ScreenPinState>('/stage/pin'),
-  setScreenPin: (pin: string) => post<ScreenPinState>('/stage/pin', { pin }),
+  setScreenPin: (pin?: string) => post<ScreenPinState>('/stage/pin', pin ? { pin } : {}),
   stageConnections: () => call<ConnectionsSnapshot>('/stage/connections'),
   approveConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/approve', { id }),
   rejectConnection: (id: string) => post<ConnectionsSnapshot>('/stage/connections/reject', { id }),

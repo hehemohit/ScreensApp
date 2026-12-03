@@ -2,6 +2,7 @@
 // so Screen 1 (Console) drives Screen 2 (Stage Output) locally with zero PIN
 // or login required.
 import { createServer } from 'node:http';
+import { createSocket } from 'node:dgram';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { hostname, networkInterfaces } from 'node:os';
 import { join } from 'node:path';
@@ -131,10 +132,12 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     try { custom = JSON.parse(readFileSync(customConfigFile, 'utf8')); } catch { custom = {}; }
   }
 
+  const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
   const SCHEDULE_VERSION = 2;
   const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
   const state = {
     scheduleVersion: SCHEDULE_VERSION,
+    headPin: /^\d{6}$/.test(String(saved.headPin ?? '')) ? String(saved.headPin) : randomPin(),
     stage: { ...INITIAL_STAGE, ...(saved.stage ?? {}) },
     version: Number(saved.version ?? 1),
     screens: { ...defaultScreens(), ...(saved.screens ?? {}) },
@@ -228,7 +231,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     return raw.map((x) => x.url);
   };
   const connectionSnapshot = () => ({
-    head: { host: hostname(), port: boundPort, lanUrls: getLanUrls() },
+    head: { host: hostname(), port: boundPort, pin: state.headPin, lanUrls: getLanUrls() },
     connections: Array.from(connections.values()).map(({ socket: _s, ...rest }) => rest),
     debugEvents,
   });
@@ -284,7 +287,17 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     if (req.method === 'POST' && path === '/api/ams/auth/app/out') return sendJson(res, 200, { ok: true });
 
     if (req.method === 'GET' && path === '/api/ams/screen/state') {
+      const reqIp = normalizeIp(req.socket.remoteAddress);
+      const hasPreview = !!req.headers['x-screen-preview'];
+      const pinOk = isLoopbackIp(reqIp) || hasPreview || String(req.headers['x-screen-pin'] ?? '') === state.headPin;
+      if (!pinOk) return sendJson(res, 404, { error: 'wrong-pin' });
       return sendJson(res, 200, { view: currentView(), board: currentBoard() });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/pair') {
+      const b = await readJsonBody(req);
+      const pin = String(b?.pin ?? '').trim();
+      if (pin !== state.headPin) return sendJson(res, 401, { ok: false, error: 'wrong-pin' });
+      return sendJson(res, 200, { ok: true, host: hostname(), port: boundPort, screens: SCREEN_IDS });
     }
 
     if (req.method === 'GET' && path === '/api/ams/stage') {
@@ -334,8 +347,16 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
       return sendJson(res, 200, out);
     }
 
-    if (path === '/api/ams/stage/pin') {
-      return sendJson(res, 200, { pin: '000000', set_by: 'local', set_at: new Date().toISOString() });
+    if (req.method === 'GET' && path === '/api/ams/stage/pin') {
+      return sendJson(res, 200, { pin: state.headPin, set_by: 'head', set_at: new Date().toISOString() });
+    }
+    if (req.method === 'POST' && path === '/api/ams/stage/pin') {
+      const b = await readJsonBody(req);
+      const nextPin = /^\d{6}$/.test(String(b?.pin ?? '')) ? String(b.pin) : randomPin();
+      state.headPin = nextPin;
+      persist();
+      broadcastConnections();
+      return sendJson(res, 200, { pin: state.headPin, set_by: 'head', set_at: new Date().toISOString() });
     }
 
     if (req.method === 'GET' && path === '/api/ams/stage/questions') {
@@ -460,7 +481,8 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     const ip = normalizeIp(socket.handshake.address);
     const local = isLoopbackIp(ip);
     const pairKey = `${ip}::${screenName ?? 'console'}`;
-    const autoApprove = kind === 'console' || local || isPreview || approvedPairs.has(pairKey);
+    const pinMatched = typeof auth.pin === 'string' && auth.pin === state.headPin;
+    const autoApprove = kind === 'console' || local || isPreview || pinMatched || approvedPairs.has(pairKey);
     const nowIso = new Date().toISOString();
     logConn(`${autoApprove ? 'AUTO-APPROVED' : 'PENDING'} ${kind}:${screenName ?? 'console'} from ${ip} (preview=${isPreview}, local=${local}, id=${socket.id})`);
 
@@ -520,9 +542,44 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   });
   boundPort = listenPort;
 
+  // Broadcast LAN discovery beacon on UDP 4315 so outgoing laptops automatically find this Head.
+  let beaconTimer = null;
+  let udp = null;
+  try {
+    udp = createSocket({ type: 'udp4', reuseAddr: true });
+    udp.on('error', () => { /* non-fatal */ });
+    udp.bind(0, () => {
+      try { udp.setBroadcast(true); } catch { /* ignore */ }
+      const sendBeacon = () => {
+        const urls = getLanUrls();
+        if (!urls.length) return;
+        const payload = Buffer.from(JSON.stringify({ type: 'ccd-head', host: hostname(), port: boundPort, lanUrls: urls }));
+        try { udp.send(payload, 0, payload.length, 4315, '255.255.255.255'); } catch { /* ignore */ }
+        // Also send to each /24 subnet broadcast for Windows multi-adapter reliability.
+        for (const u of urls) {
+          try {
+            const ip = new URL(u).hostname;
+            const parts = ip.split('.');
+            if (parts.length === 4) {
+              const bcast = `${parts[0]}.${parts[1]}.${parts[2]}.255`;
+              udp.send(payload, 0, payload.length, 4315, bcast);
+            }
+          } catch { /* ignore */ }
+        }
+      };
+      sendBeacon();
+      beaconTimer = setInterval(sendBeacon, 2000);
+    });
+  } catch { /* ignore */ }
+
   return {
     port: listenPort,
     url: `http://127.0.0.1:${listenPort}`,
-    close: () => new Promise((resolve) => { io.close(); server.close(() => resolve()); }),
+    close: () => new Promise((resolve) => {
+      if (beaconTimer) clearInterval(beaconTimer);
+      try { udp?.close(); } catch { /* ignore */ }
+      io.close();
+      server.close(() => resolve());
+    }),
   };
 }

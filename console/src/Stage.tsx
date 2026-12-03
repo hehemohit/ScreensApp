@@ -252,7 +252,7 @@ export function Stage({ gates, only, signOut, onSound }: { gates: string[]; only
           <i aria-hidden />
           {pendingConns.length > 0
             ? `${pendingConns.length} connection request${pendingConns.length > 1 ? 's' : ''}`
-            : `Head + ${onlineScreenCount} screen${onlineScreenCount === 1 ? '' : 's'} online`}
+            : `Head${connections?.head.pin ? ` · PIN ${connections.head.pin}` : ''} · ${onlineScreenCount} screen${onlineScreenCount === 1 ? '' : 's'} online`}
         </button>
       )}
       <Clock />

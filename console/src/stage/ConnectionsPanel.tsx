@@ -141,6 +141,22 @@ export function ConnectionsModal({
                 {snapshot?.head.host ?? 'localhost'}:{snapshot?.head.port ?? 4314}
               </span>
             </div>
+            {snapshot?.head.pin && (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-2">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">Pairing PIN for Outgoing Laptops</span>
+                  <div className="font-mono text-[22px] font-bold tracking-[0.25em] text-[var(--ink)]">{snapshot.head.pin}</div>
+                </div>
+                <button
+                  type="button"
+                  className="sg-pill"
+                  data-line=""
+                  onClick={() => void api.setScreenPin().then(() => api.stageConnections().then(onUpdated)).catch(() => {})}
+                >
+                  New PIN
+                </button>
+              </div>
+            )}
             {snapshot?.head.lanUrls.length ? (
               <div className="mt-2.5 grid gap-1.5">
                 <span className="text-[12px] text-[var(--ink-2)]">

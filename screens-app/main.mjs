@@ -14,6 +14,7 @@
 // Ctrl+Shift+C  the console   Ctrl+Shift+L  go live   Ctrl+Shift+P  back to preview (and the preview back, if closed)
 // Ctrl+Shift+S  the set-up again   Ctrl+Shift+R  reload   Ctrl+Shift+Q  quit
 import { app, BrowserWindow, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, screen, session } from 'electron';
+import { createSocket } from 'node:dgram';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { hostname, networkInterfaces } from 'node:os';
@@ -329,6 +330,70 @@ function openSetup() {
   void setup.loadFile(join(HERE, 'setup.html'));
 }
 
+const discoveredHeads = new Map();
+function startHeadDiscovery() {
+  try {
+    const s = createSocket({ type: 'udp4', reuseAddr: true });
+    s.on('error', () => { /* port 4315 busy or blocked */ });
+    s.on('message', (msg, rinfo) => {
+      try {
+        const d = JSON.parse(msg.toString('utf8'));
+        if (d?.type !== 'ccd-head' || !d.host || !d.port) return;
+        const primaryUrl = `http://${rinfo.address}:${d.port}`;
+        const lanUrls = Array.isArray(d.lanUrls) && d.lanUrls.length ? d.lanUrls : [primaryUrl];
+        discoveredHeads.set(`${d.host}:${d.port}`, {
+          host: String(d.host),
+          port: Number(d.port),
+          url: lanUrls.includes(primaryUrl) ? primaryUrl : lanUrls[0],
+          lanUrls,
+          isSelf: d.host === hostname() && localBackend?.port === Number(d.port),
+          lastSeen: Date.now(),
+        });
+      } catch { /* ignore */ }
+    });
+    s.bind(4315);
+  } catch { /* ignore */ }
+}
+
+ipcMain.handle('setup:discover', () => {
+  const cutoff = Date.now() - 10_000;
+  const heads = [];
+  for (const [k, v] of discoveredHeads.entries()) {
+    if (v.lastSeen < cutoff) discoveredHeads.delete(k);
+    else if (!v.isSelf) heads.push(v);
+  }
+  return heads;
+});
+
+ipcMain.handle('setup:pair', async (_e, rawUrl, rawPin) => {
+  const ams = amsFor(rawUrl, null);
+  if (!ams) return { ok: false, why: 'Enter a valid Head URL (e.g. http://192.168.1.10:4314).' };
+  const pin = String(rawPin ?? '').trim();
+  if (!/^\d{6}$/.test(pin)) return { ok: false, why: 'Enter the 6-digit PIN shown on the Head laptop.' };
+  try {
+    const r = await net.fetch(`${ams}/api/ams/stage/pair`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pin, label: hostname() }),
+    });
+    if (r.status === 401) return { ok: false, why: 'Incorrect PIN. Check the 6-digit PIN on the Head laptop.' };
+    if (r.ok) {
+      const data = await r.json().catch(() => ({}));
+      return { ok: true, ams, host: data.host ?? new URL(ams).hostname };
+    }
+    // Fallback for older AMS servers without /stage/pair
+    const r2 = await net.fetch(`${ams}/api/ams/screen/state`, {
+      headers: { 'x-screen': 'wall', 'x-screen-pin': pin },
+      cache: 'no-store',
+    });
+    if (r2.status === 404) return { ok: false, why: 'Incorrect PIN. Check the 6-digit PIN on the Head laptop.' };
+    if (!r2.ok) return { ok: false, why: `Head answered ${r2.status}.` };
+    return { ok: true, ams, host: new URL(ams).hostname };
+  } catch {
+    return { ok: false, why: `Could not reach ${ams}. Check Wi-Fi/LAN and Windows Firewall (port 4314).` };
+  }
+});
+
 ipcMain.handle('setup:load', () => {
   const virtual = /vethernet|wsl|hyper-v|vmware|virtualbox|vbox|docker|loopback|tailscale/i;
   const raw = [];
@@ -424,6 +489,7 @@ app.whenReady().then(async () => {
   towardAms();
   permissions();
   loadToken();
+  startHeadDiscovery();
   // The screen stays lit all day.
   powerSaveBlocker.start('prevent-display-sleep');
   const s = settle(load());

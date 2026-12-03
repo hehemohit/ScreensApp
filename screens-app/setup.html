@@ -76,11 +76,25 @@
       <button type="button" id="roleClient" style="flex:1;height:40px;border-radius:12px;border:1.5px solid var(--line);font:600 13px/1 system-ui,sans-serif;cursor:pointer;background:var(--paper);color:var(--ink);">Connect to Hub (Outgoing LAN)</button>
     </div>
     <small id="hubLanBox" style="color:var(--green);font-family:ui-monospace,monospace;" hidden></small>
-    <div id="clientLanBox" style="display:grid;gap:6px;" hidden>
-      <label style="font-size:13px;">Main Laptop (Hub) IP or LAN URL
+    <div id="clientLanBox" style="display:grid;gap:10px;" hidden>
+      <div style="display:grid;gap:6px;">
+        <span style="font-size:13px;font-weight:600;">Available Head laptops on Wi-Fi / LAN</span>
+        <div id="discoveredHeads" style="display:grid;gap:6px;">
+          <small style="color:var(--ink-3);">Searching for Head laptops on this network…</small>
+        </div>
+      </div>
+      <label style="font-size:13px;">Or enter Head IP / LAN URL manually
         <input type="text" id="hubInput" spellcheck="false" autocomplete="off" placeholder="e.g. 192.168.1.25 or http://192.168.1.25:4314" />
       </label>
-      <small>On the Main Laptop, check the green LAN URL in Setup or the Network button in the Console.</small>
+      <div id="clientPinBox" style="display:grid;gap:8px;padding-top:6px;border-top:1px solid var(--line);">
+        <label style="font-size:13px;">Head laptop’s 6-digit PIN
+          <div class="row">
+            <input type="text" id="pairPin" inputmode="numeric" autocomplete="off" maxlength="6" spellcheck="false" placeholder="6-digit PIN from Head Console" style="font-family:ui-monospace,monospace;letter-spacing:0.2em;" />
+            <button type="button" id="pairBtn" class="go" style="height:40px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:var(--amber);color:#1e1e1e;font:700 13px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap;">Connect</button>
+          </div>
+        </label>
+        <small id="pairStatus" style="color:var(--ink-2);">Check the PIN shown in the Console on the Head laptop. Once connected, you can pick which screen this is.</small>
+      </div>
     </div>
   </section>
 
@@ -143,12 +157,52 @@
   let screenId = '';
   let checked = false;
   let netMode = 'hub'; // 'hub' | 'client'
+  let paired = false;
   const normalizeAms = (raw) => {
     const v = String(raw ?? '').trim();
     if (!v) return '';
     if (/^https?:\/\//i.test(v)) return v;
     return v.includes(':') ? `http://${v}` : `http://${v}:4314`;
   };
+  const renderDiscovered = (heads) => {
+    const box = $('discoveredHeads');
+    box.textContent = '';
+    if (!Array.isArray(heads) || !heads.length) {
+      const s = document.createElement('small');
+      s.style.color = 'var(--ink-3)';
+      s.textContent = 'No Head laptops detected yet. Make sure the Head laptop is open and on the same Wi-Fi/LAN, or type its IP below.';
+      box.append(s);
+      return;
+    }
+    const cur = normalizeAms($('hubInput').value);
+    for (const h of heads) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const selected = cur === h.url || (Array.isArray(h.lanUrls) && h.lanUrls.includes(cur));
+      btn.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;border:${selected ? '2px solid var(--amber)' : '1.5px solid var(--line)'};background:var(--paper);color:var(--ink);cursor:pointer;text-align:left;width:100%;`;
+      const left = document.createElement('span');
+      left.innerHTML = `<b>${h.host}</b> <small style="color:var(--ink-2);font-family:ui-monospace,monospace;">${h.url}</small>`;
+      const right = document.createElement('span');
+      right.style.cssText = 'font-size:12px;font-weight:700;color:var(--amber);';
+      right.textContent = selected ? 'Selected' : 'Select';
+      btn.append(left, right);
+      btn.onclick = () => {
+        $('hubInput').value = h.url;
+        $('ams').value = h.url;
+        paired = false;
+        $('pairStatus').textContent = `Selected ${h.host}. Enter its 6-digit PIN and click Connect.`;
+        $('pairStatus').style.color = 'var(--ink-2)';
+        renderDiscovered(heads);
+        pick(screenId);
+      };
+      box.append(btn);
+    }
+  };
+  const pollHeads = async () => {
+    if (netMode !== 'client' || !window.setup.discover) return;
+    try { renderDiscovered(await window.setup.discover()); } catch { /* ignore */ }
+  };
+  setInterval(() => void pollHeads(), 2000);
   const setNetMode = (m) => {
     netMode = m;
     const isHub = m === 'hub';
@@ -162,8 +216,10 @@
     $('clientLanBox').hidden = isHub;
     if (isHub) {
       $('ams').value = '';
-    } else if ($('hubInput').value.trim()) {
-      $('ams').value = normalizeAms($('hubInput').value);
+      paired = false;
+    } else {
+      if ($('hubInput').value.trim()) $('ams').value = normalizeAms($('hubInput').value);
+      void pollHeads();
     }
     pick(screenId);
     mark('');
@@ -173,9 +229,33 @@
   $('roleClient').onclick = () => setNetMode('client');
   $('hubInput').oninput = () => {
     $('ams').value = normalizeAms($('hubInput').value);
+    paired = false;
+    $('pairStatus').textContent = 'Enter the 6-digit PIN from the Head laptop and click Connect.';
+    $('pairStatus').style.color = 'var(--ink-2)';
     pick(screenId);
     mark('');
     said('');
+  };
+  $('pairBtn').onclick = async () => {
+    const url = normalizeAms($('hubInput').value || $('ams').value);
+    const pin = $('pairPin').value.trim();
+    $('pairStatus').textContent = 'Connecting to Head laptop…';
+    $('pairStatus').style.color = 'var(--amber)';
+    const r = await window.setup.pair(url, pin);
+    if (!r.ok) {
+      paired = false;
+      $('pairStatus').textContent = r.why;
+      $('pairStatus').style.color = 'var(--red)';
+      pick(screenId);
+      return;
+    }
+    paired = true;
+    $('ams').value = r.ams;
+    $('pin').value = pin;
+    $('pairStatus').textContent = `Connected to ${r.host}. Now pick which screen this machine is below.`;
+    $('pairStatus').style.color = 'var(--green)';
+    pick(screenId);
+    mark('ok');
   };
   const mode = () => document.querySelector('input[name=mode]:checked')?.value ?? 'preview';
   const read = () => ({ pin: $('pin').value, screen: screenId, ams: netMode === 'hub' ? '' : normalizeAms($('ams').value || $('hubInput').value), controls: $('controls').value, mode: mode(), display: $('display').value, calm: $('calm').checked, dualConsole: $('dualConsole').checked, capture: $('capture').value });
@@ -208,11 +288,12 @@
     screenId = id;
     for (const b of document.querySelectorAll('.tiles button')) b.setAttribute('aria-checked', String(b.dataset.screen === id));
     const remoteAms = $('ams').value.trim() && !$('ams').value.includes('127.0.0.1') && !$('ams').value.includes('localhost');
-    $('step1').hidden = id === 'console' || !remoteAms;
+    $('step1').hidden = true;
+    $('step2').hidden = netMode === 'client' && !paired;
     $('consoleNote').hidden = id !== 'console';
-    $('stepCard').hidden = id !== 'wall';
-    if (id) $('go').dataset.ready = ''; else delete $('go').dataset.ready;
-    if (id === 'wall') void cards();
+    $('stepCard').hidden = id !== 'wall' || (netMode === 'client' && !paired);
+    if (id && (netMode === 'hub' || paired)) $('go').dataset.ready = ''; else delete $('go').dataset.ready;
+    if (id === 'wall' && (netMode === 'hub' || paired)) void cards();
   };
   for (const b of document.querySelectorAll('.tiles button')) b.onclick = () => { pick(b.dataset.screen); mark(''); said(''); };
   $('ams').oninput = () => { pick(screenId); mark(''); said(''); };
@@ -231,12 +312,18 @@
       $('hubLanBox').textContent = msg;
     }
     $('pin').value = saved.pin ?? '';
+    $('pairPin').value = saved.pin && saved.pin !== '000000' ? saved.pin : '';
     wantedCard = saved.capture ?? '';
     const savedAms = String(saved.ams ?? '').trim();
     const isRemote = !!savedAms && !savedAms.includes('127.0.0.1') && !savedAms.includes('localhost');
     $('ams').value = savedAms;
     $('hubInput').value = isRemote ? savedAms : '';
     setNetMode(isRemote ? 'client' : 'hub');
+    if (isRemote && /^\d{6}$/.test(String(saved.pin ?? '')) && saved.pin !== '000000') {
+      paired = true;
+      $('pairStatus').textContent = `Paired with ${savedAms}.`;
+      $('pairStatus').style.color = 'var(--green)';
+    }
     pick(saved.screen ?? '');
     $('controls').value = saved.controls ?? '';
     for (const r of document.querySelectorAll('input[name=mode]')) r.checked = r.value === (saved.mode === 'live' ? 'live' : 'preview');

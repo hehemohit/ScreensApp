@@ -5,6 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('setup', {
   load: () => ipcRenderer.invoke('setup:load'),
+  discover: () => ipcRenderer.invoke('setup:discover'),
+  pair: (url, pin) => ipcRenderer.invoke('setup:pair', url, pin),
   test: (saved) => ipcRenderer.invoke('setup:test', saved),
   cards: (labels, wanted) => ipcRenderer.invoke('setup:cards', labels, wanted),
   save: (saved) => ipcRenderer.invoke('setup:save', saved),
