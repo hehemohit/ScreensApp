@@ -320,22 +320,23 @@ export function partnerLayout(sections: Sectioned[], W: number, H: number, wallH
   const tileGap = Math.round(pad / 2), colGap = pad * 2;
   const headH = Math.round(floor * 1.9);
   const labelH = Math.round(floor * 1.45);
-  // A tile's width at height h: 1:1 ratio for logos, or the name set at its size, whichever is wider.
-  const tileW = (h: number, p: Named) => {
+  // A tile's width at height h: wide landscape for title/ticketing logos, 1:1 for other logos, or the name set at its size.
+  const tileW = (h: number, p: Named, tier?: string) => {
     const font = Math.max(floor, Math.round(h * 0.3));
-    return p.logo ? h : Math.max(h * 1.6, p.name.length * font * 0.62 + h * 0.34);
+    if (p.logo) return (tier === 'title' || tier === 'ticketing') ? Math.round(h * 3.1) : h;
+    return Math.max(h * 1.6, p.name.length * font * 0.62 + h * 0.34);
   };
   const free = W - colGap * Math.max(0, sections.length - 1);
   // A tier's label shows where its section has more than one tier: Platinum, Gold; Podcast partner, Community.
   const showLabel = (s: Sectioned, t: Sectioned['tiers'][number]) => !!t.label && s.tiers.length > 1;
-  const rows = (ps: Named[], h: number, w: number) => {
+  const rows = (ps: Named[], h: number, w: number, tier: string) => {
     let r = 1, x = 0;
-    for (const p of ps) { const tw = Math.min(tileW(h, p), w); if (x > 0 && x + tw > w) { r++; x = 0; } x += tw + tileGap; }
+    for (const p of ps) { const tw = Math.min(tileW(h, p, tier), w); if (x > 0 && x + tw > w) { r++; x = 0; } x += tw + tileGap; }
     return r;
   };
   const widths = (k: number): number[] => {
-    const need = sections.map((s) => s.tiers.reduce((a, t) => { const h = wallH * tileH(t.tier) * k; return a + t.partners.reduce((b, p) => b + tileW(h, p) * h, 0); }, 0));
-    const least = sections.map((s) => Math.max(...s.tiers.flatMap((t) => t.partners.map((p) => tileW(wallH * tileH(t.tier) * k, p)))));
+    const need = sections.map((s) => s.tiers.reduce((a, t) => { const h = wallH * tileH(t.tier) * k; return a + t.partners.reduce((b, p) => b + tileW(h, p, t.tier) * h, 0); }, 0));
+    const least = sections.map((s) => Math.max(...s.tiers.flatMap((t) => t.partners.map((p) => tileW(wallH * tileH(t.tier) * k, p, t.tier)))));
     const total = need.reduce((a, b) => a + b, 0) || 1;
     let w = need.map((n) => (free * n) / total);
     // Any column narrower than its widest tile takes what it needs from the others, as they can spare it.
@@ -348,7 +349,7 @@ export function partnerLayout(sections: Sectioned[], W: number, H: number, wallH
     return w;
   };
   const heightOf = (s: Sectioned, w: number, k: number) => headH + s.tiers.reduce((a, t) => {
-    const h = wallH * tileH(t.tier) * k, r = rows(t.partners, h, w);
+    const h = wallH * tileH(t.tier) * k, r = rows(t.partners, h, w, t.tier);
     const hasLogo = t.partners.some((p) => !!p.logo);
     const rowH = h + (hasLogo ? Math.round(h * 0.28) : 0);
     return a + (showLabel(s, t) ? labelH : 0) + r * rowH + (r - 1) * tileGap + tileGap;
@@ -406,8 +407,10 @@ export function Partners({ g, board, only }: { g: Geometry; board: Board | null;
                       {t.partners.map((p) => {
                         const i = count++;
                         const assets = assetBase(board?.assets);
-                        const isSquare = !!p.logo;
-                        const tileWidth = isSquare ? h : Math.round(Math.min(L.tileW(h, p), L.widths[si]));
+                        const isSquare = !!p.logo && t.tier !== 'title' && t.tier !== 'ticketing';
+                        const tileWidth = p.logo
+                          ? Math.round(Math.min(L.tileW(h, p, t.tier), L.widths[si]))
+                          : Math.round(Math.min(L.tileW(h, p, t.tier), L.widths[si]));
                         return (
                           <div key={p.name} className="m-pop" style={{
                             display: 'grid',
@@ -422,7 +425,7 @@ export function Partners({ g, board, only }: { g: Geometry; board: Board | null;
                               width: tileWidth,
                               minWidth: isSquare ? h : undefined,
                               aspectRatio: isSquare ? '1 / 1' : undefined,
-                              padding: Math.round(h * 0.08),
+                              padding: Math.round(h * (p.logo && !isSquare ? 0.14 : 0.08)),
                               borderRadius: Math.round(h * 0.14),
                               display: 'flex',
                               alignItems: 'center',

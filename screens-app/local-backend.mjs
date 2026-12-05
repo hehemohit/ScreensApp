@@ -57,7 +57,8 @@ function defaultSchedule() {
     { slug: 'chinmayi-ds', title: 'Beyond the Endpoint: MCP Authorization with Kuadrant', start_at: at(14, 45), end_at: at(15, 0), session_type: 'talk' },
     { slug: 'asmita-khuspe', title: 'Scaling Agentic Workloads on Kubernetes', start_at: at(15, 0), end_at: at(15, 30), session_type: 'talk' },
     { slug: 'panel-discussion', title: "Classroom to Boardroom: AI's Real Impact", start_at: at(15, 30), end_at: at(16, 25), session_type: 'talk' },
-    { slug: 'end-note', title: 'End Note / Buffer / Photos + High Tea', start_at: at(16, 25), end_at: at(16, 50), session_type: 'talk' },
+    { slug: 'end-note-antrixsh', title: 'End Note · Antrixsh Gupta', start_at: at(16, 25), end_at: at(16, 50), session_type: 'talk' },
+    { slug: 'end-note-pratik', title: 'End Note · Pratik Kale', start_at: at(16, 25), end_at: at(16, 50), session_type: 'talk' },
   ];
   const lineup = {
     'welcome-note': { track: 'MAIN STAGE', speakers: [{ name: 'Pratik Kale', role: 'Organizer', company: 'GDG Cloud Pune', photo: '/ccd/speakers/pratik-kale.jpg' }] },
@@ -79,7 +80,8 @@ function defaultSchedule() {
         { name: 'Rutuja Udyawar', role: 'Panelist', company: '', photo: '/ccd/speakers/rutuja-udyawar.png' },
       ],
     },
-    'end-note': { track: 'CLOSING', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
+    'end-note-antrixsh': { track: 'CLOSING', speakers: [{ name: 'Antrixsh Gupta', role: 'Organizer', company: 'GDG Cloud Pune', photo: '/ccd/speakers/antrixsh-gupta.webp' }] },
+    'end-note-pratik': { track: 'CLOSING', speakers: [{ name: 'Pratik Kale', role: 'Organizer', company: 'GDG Cloud Pune', photo: '/ccd/speakers/pratik-kale.jpg' }] },
   };
   const partners = [
     { name: 'Google for Developers', logo: '/ccd/partners/google-for-developers.png', tier: 'title' },
@@ -88,6 +90,7 @@ function defaultSchedule() {
     { name: 'AIDN Pune', logo: '/ccd/partners/aidn-pune.png', tier: 'partner-community' },
     { name: 'Docker Community Pune', logo: '/ccd/partners/docker-community-pune.png', tier: 'partner-community' },
     { name: 'FOSS United Pune', logo: '/ccd/partners/foss-united-pune.png', tier: 'partner-community' },
+    { name: 'GDG on Campus', logo: '/ccd/partners/gdg-on-campus.png', tier: 'partner-community' },
     { name: 'GDG Pune', logo: '/ccd/partners/gdg-pune.png', tier: 'partner-community' },
     { name: 'JS Community', logo: '/ccd/partners/js-community.png', tier: 'partner-community' },
     { name: 'Kotlin User Group Pune', logo: '/ccd/partners/kotlin-user-group-pune.png', tier: 'partner-community' },
@@ -142,7 +145,7 @@ export async function startLocalBackend({ dataDir, soundDir, port = 4314 } = {})
   }
 
   const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
-  const SCHEDULE_VERSION = 10;
+  const SCHEDULE_VERSION = 13;
   const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
   const savedScreens = hasCurrentSchedule ? (saved.screens ?? {}) : {};
   const state = {

@@ -33,9 +33,11 @@ export function DayList({ rows, onRow }: { rows: DayRow[]; onRow: (r: DayRow) =>
               <span className="sg-title">{it.title}</span>
               {it.sub && <span className="sg-sub">{it.sub}</span>}
               <span className="sg-steps">
-                {it.steps.map((s) => (
-                  <button key={s.row.key} type="button" data-state={s.row.state} aria-pressed={s.row.state === 'now'} onClick={() => onRow(s.row)}>{s.label}</button>
-                ))}
+                {it.steps
+                  .filter((s) => !(it.slug.startsWith('end-note-') && s.label === 'Slides'))
+                  .map((s) => (
+                    <button key={s.row.key} type="button" data-state={s.row.state} aria-pressed={s.row.state === 'now'} onClick={() => onRow(s.row)}>{s.label}</button>
+                  ))}
               </span>
             </span>
             <span className="sg-state">{STATE_LABEL(it)}</span>
