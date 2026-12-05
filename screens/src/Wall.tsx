@@ -69,6 +69,7 @@ export function Wall({ feed, settings, armed, preview, copy, demo }: { feed: Fee
   const talk = view?.stage.scene === 'talk' ? talkCard(view.stage.slug, feed.board, view.stage.manual) : null;
   const sp = talk?.speakers[0] ?? null;
   const walking = view ? walkingOn(view.stage, !!sp) : false;
+  const blankCapture = view?.stage.scene === 'talk' && !view.stage.slug && !view.stage.manual?.title && !view.stage.manual?.speaker;
   // In the screens app, a scene change decrypts; elsewhere, the stripes.
   const reveals = useReveals();
   const [failed, fail] = useFailedDecks();
@@ -127,7 +128,7 @@ export function Wall({ feed, settings, armed, preview, copy, demo }: { feed: Fee
         {ws === 'networking' && <Networking g={g} board={feed.board} />}
         {ws === 'numbers' && <Numbers g={g} board={feed.board} />}
         {ws === 'welcome' && <TrainWelcomeAnimation width={g.W} height={g.H} />}
-        {MARKED.has(ws) && !walking && <Brand g={g} />}
+        {MARKED.has(ws) && !walking && !blankCapture && <Brand g={g} />}
       </Fragment>
   );
   return (
@@ -202,6 +203,48 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
   const over = (st.overlay?.kind === 'question' && !view.question) || (st.overlay?.kind === 'poll' && view.poll?.id !== st.overlay.id)
     ? null : st.overlay;
   const slides = slidesDrawn(view, board, failed, amsBase());
+  const blankCapture = !st.slug && !st.manual?.title && !st.manual?.speaker && !over;
+  if (blankCapture) {
+    const blankW = Math.min(g.W - g.pad * 4, Math.round((g.S.h * 16) / 9));
+    const blankH = g.S.h;
+    const blankX = Math.round((g.W - blankW) / 2);
+    return (
+      <>
+        <div
+          className="abs"
+          style={{
+            inset: 0,
+            pointerEvents: 'none',
+            background:
+              'radial-gradient(ellipse 42% 55% at 12% 28%, rgba(66, 133, 244, 0.12) 0%, transparent 70%), '
+              + 'radial-gradient(ellipse 40% 52% at 88% 72%, rgba(52, 168, 83, 0.10) 0%, transparent 72%), '
+              + 'radial-gradient(ellipse 36% 42% at 50% 14%, rgba(249, 171, 0, 0.07) 0%, transparent 68%)',
+          }}
+        />
+        <div className="abs wada-grid-floor" style={{ inset: 0, opacity: 0.3, pointerEvents: 'none' }} />
+        {!calm && <PolyBirds W={g.W} H={g.H} zIndex={2} />}
+        <div
+          className="abs"
+          style={{
+            left: blankX,
+            top: g.S.y,
+            width: blankW,
+            height: blankH,
+            background: '#141414',
+            border: '3px solid #f0f0f0',
+            borderRadius: 18,
+            boxShadow: '0 20px 56px rgba(0, 0, 0, 0.55)',
+            overflow: 'hidden',
+            zIndex: 3,
+          }}
+        >
+          {slides
+            ? <Slide url={slides.url} page={slides.page} width={blankW} height={blankH} onFail={onFail} />
+            : cam ? <LaptopFeed stream={cam.stream} signal={cam.signal} floor={g.floor} /> : <LaptopPanel floor={g.floor} />}
+        </div>
+      </>
+    );
+  }
   return (
     <>
       {/* Subtle Google Four aurora wash + map grid */}
@@ -533,7 +576,7 @@ function Countdown({ g, view, board, now, showWada = true }: { g: Geometry; view
                 <div className="sticker-card" style={{ padding: `${Math.round(g.pad * 0.55)}px ${Math.round(g.pad * 0.7)}px`, display: 'grid', gap: Math.round(g.pad * 0.35), alignContent: 'start' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '3px 10px', fontSize: Math.round(pillFont * 0.85), fontWeight: 700, background: '#34a853', color: '#1e1e1e' }}>
-                      MAIN STAGE · {talk.line}
+                      MAIN TRACK
                     </span>
                     {talk.start && (
                       <span className="tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: Math.round(g.floor * 0.9), color: '#f9ab00' }}>
@@ -553,15 +596,15 @@ function Countdown({ g, view, board, now, showWada = true }: { g: Geometry; view
               <div className="sticker-card" style={{ padding: `${Math.round(g.pad * 0.55)}px ${Math.round(g.pad * 0.7)}px`, display: 'grid', gap: Math.round(g.pad * 0.35), alignContent: 'start' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '3px 10px', fontSize: Math.round(pillFont * 0.85), fontWeight: 700, background: '#f9ab00', color: '#1e1e1e' }}>
-                    OTHER TRACKS
+                    WORKSHOP
                   </span>
                   <span className="tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: Math.round(g.floor * 0.9), color: '#8ab4f8' }}>
                     {talk?.start ? clockText(talk.start) : '10:50'}
                   </span>
                 </div>
-                <Fit className="headline" text="Head to your chosen track hall" width={Math.max(120, Math.round(leftW * 0.46) - Math.round(g.pad * 1.4))} height={Math.round(g.floor * 2.2)} floor={g.floor} ceiling={Math.round(g.floor * 1.15)} style={{ color: '#f0f0f0' }} />
+                <Fit className="headline" text="Head to the Workshop hall" width={Math.max(120, Math.round(leftW * 0.46) - Math.round(g.pad * 1.4))} height={Math.round(g.floor * 2.2)} floor={g.floor} ceiling={Math.round(g.floor * 1.15)} style={{ color: '#f0f0f0' }} />
                 <div style={{ fontSize: Math.round(g.floor * 0.85), color: '#b8b8b8' }}>
-                  Parallel sessions start right after Keynote
+                  Hands-on Workshop Track · Resumes {talk?.start ? clockText(talk.start) : '10:50'}
                 </div>
               </div>
             </div>

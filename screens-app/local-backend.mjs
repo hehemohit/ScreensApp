@@ -45,7 +45,7 @@ function defaultSchedule() {
   };
   const agenda = [
     { slug: 'welcome-note', title: 'Welcome Note', start_at: at(10, 0), end_at: at(10, 20), session_type: 'talk' },
-    { slug: 'keynote', title: 'Keynote (Common)', start_at: at(10, 20), end_at: at(10, 50), session_type: 'talk' },
+    { slug: 'keynote', title: 'Agentic AI 2.0: Powering the Autonomous Enterprise with Gemini 4', start_at: at(10, 20), end_at: at(10, 50), session_type: 'talk' },
     { slug: 'sayed-imran', title: 'Bye Bye Sidekick: Next-Gen Kubernetes Service Mesh without the Overhead', start_at: at(10, 50), end_at: at(11, 20), session_type: 'talk' },
     { slug: 'nikhilesh-tayal', title: 'Engineering Advanced RAG Systems with Gemini on Google Cloud', start_at: at(11, 20), end_at: at(11, 50), session_type: 'talk' },
     { slug: 'activity-buffer-1', title: 'Activity / Buffer (10 mins)', start_at: at(11, 50), end_at: at(12, 0), session_type: 'break' },
@@ -145,7 +145,7 @@ export async function startLocalBackend({ dataDir, soundDir, port = 4314 } = {})
   }
 
   const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
-  const SCHEDULE_VERSION = 13;
+  const SCHEDULE_VERSION = 14;
   const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
   const savedScreens = hasCurrentSchedule ? (saved.screens ?? {}) : {};
   const state = {

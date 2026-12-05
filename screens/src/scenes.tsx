@@ -483,7 +483,6 @@ export function Partners({ g, board, only }: { g: Geometry; board: Board | null;
   );
 }
 
-const FEEDBACK = import.meta.env.VITE_FEEDBACK_URL || 'https://ccd.gdgpune.dev/feedback';
 const PHOTOS = import.meta.env.VITE_PHOTOS_URL || '';
 
 /** The close: Cloud Community Day Pune thank-you, Yellow payoff, SplitPill, and feedback QR. */
@@ -504,7 +503,16 @@ export function Close({ g }: { g: Geometry }) {
         </div>
       </div>
       <div style={{ display: 'flex', gap: g.pad * 2 }}>
-        <div className="m-pop" style={at(1000)}><Qr url={FEEDBACK} size={qr} label={codes > 1 ? 'Feedback' : 'Feedback · scan with your camera'} floor={g.floor} /></div>
+        <div className="m-pop" style={at(1000)}>
+          <div style={{ display: 'grid', justifyItems: 'center', gap: Math.round(g.floor * 0.4) }}>
+            <div className="card" style={{ width: qr, height: qr, borderRadius: Math.round(qr * 0.06), padding: Math.round(qr * 0.06), background: '#ffffff' }}>
+              <img src="/ccd/feedback-qr.png" alt="Feedback form QR code" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+            </div>
+            <div className="eyebrow" style={{ fontSize: g.floor, color: 'var(--orange-text)' }}>
+              {codes > 1 ? 'Feedback' : 'Feedback · scan with your camera'}
+            </div>
+          </div>
+        </div>
         {PHOTOS && <div className="m-pop" style={at(1100)}><Qr url={PHOTOS} size={qr} label="Photos" floor={g.floor} /></div>}
       </div>
       <Confetti w={g.W} h={g.H} x={g.W * 0.3} y={g.H * 0.95} seed={1101} n={180} delay={900} />

@@ -28,15 +28,30 @@ export function Card({ title, aside, children }: { title: string; aside?: React.
 
 /* ---- while a talk is on --------------------------------------------------------- */
 
+const isBlankCapture = (stage: Stage) =>
+  stage.scene === 'talk' && !stage.slug && !stage.manual?.title && !stage.manual?.speaker;
+
+const goBlankCapture = (send: Send) =>
+  send({ do: 'scene', scene: 'talk', slug: null, target: null, title: '', speaker: '' });
+
 export function SlidesCard({ stage, decks, send }: { stage: Stage; decks: Decks; send: Send }) {
   const deck = stage.slug ? decks[stage.slug] : undefined;
   const pages = deck && 'pages' in deck ? deck.pages : 0;
+  const blank = isBlankCapture(stage);
+  const blankBtn = (
+    <div className="sg-chips" style={{ marginTop: 8 }}>
+      <button type="button" aria-pressed={blank} onClick={() => void goBlankCapture(send)}>
+        Blank slide (capture only)
+      </button>
+    </div>
+  );
   if (!pages) {
     return (
       <Card title="Slides" aside="laptop">
         <p className="sg-help">{!stage.slug ? 'A talk put up by hand has no deck: the window shows the presentation laptop.'
           : deck && 'error' in deck ? `No slides for this talk (${deck.error}): the window shows the presentation laptop.`
           : 'No deck for this talk: the window shows the presentation laptop.'}</p>
+        {blankBtn}
       </Card>
     );
   }
@@ -52,6 +67,7 @@ export function SlidesCard({ stage, decks, send }: { stage: Stage; decks: Decks;
         <button type="button" aria-pressed={stage.laptop} onClick={() => void send({ do: 'laptop', on: true })}>Presentation laptop</button>
         <button type="button" aria-pressed={!stage.laptop} onClick={() => void send({ do: 'laptop', on: false })}>Our slides</button>
       </div>
+      {blankBtn}
       <p className="sg-help">{stage.laptop ? 'The window shows the presentation laptop. Its clicker works on that laptop; switch to Our slides if it fails.' : 'The clicker moves the slide. Go waits for the end of the talk.'}</p>
     </Card>
   );
@@ -199,6 +215,7 @@ export function EverywhereCard({ stage, send }: { stage: Stage; send: Send }) {
         {EVERY.map(({ scene, label }) => (
           <button key={scene} type="button" aria-pressed={on(scene)} onClick={() => void send({ do: 'everywhere', scene, target: null })}>{label}</button>
         ))}
+        <button type="button" aria-pressed={isBlankCapture(stage)} onClick={() => void goBlankCapture(send)}>Blank slide</button>
         <button type="button" aria-pressed={mins !== null} onClick={() => setMins(mins === null ? '10' : null)}>Countdown…</button>
       </div>
       {mins !== null && (
@@ -347,8 +364,9 @@ export function OffListCard({ stage, send }: { stage: Stage; send: Send }) {
         <button type="submit" className="sg-pill" data-line="" disabled={!title.trim() || !mins}>Put up a talk by hand</button>
       </form>
       <p className="sg-help">The wall alone:{' '}
-        {(['opener', 'community', 'welcome', 'test'] as WallScene[]).map((s, i) => (
-          <span key={s}>{i ? ' · ' : ''}<button type="button" className="sg-link" onClick={() => void scene(s)}>{s === 'test' ? 'Test card' : LOOP_LABEL[s]}</button></span>
+        <button type="button" className="sg-link" onClick={() => void goBlankCapture(send)}>Blank slide (capture only)</button>
+        {(['opener', 'community', 'welcome', 'test'] as WallScene[]).map((s) => (
+          <span key={s}>{' · '}<button type="button" className="sg-link" onClick={() => void scene(s)}>{s === 'test' ? 'Test card' : LOOP_LABEL[s]}</button></span>
         ))}
       </p>
     </Card>

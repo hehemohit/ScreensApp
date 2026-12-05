@@ -450,7 +450,7 @@ export function applyPress(stage: Stage, p: Press, cues: Cue[], now: number, gam
       return c ? { ok: true, stage: onCue(stage, c, now) } : { ok: false, reason: 'No such cue' };
     }
     case 'scene': {
-      if (p.scene === 'talk' && !p.slug && !p.title) return { ok: false, reason: 'A talk needs a session or a title' };
+      if (p.scene === 'talk' && !p.slug && !p.title && p.speaker) return { ok: false, reason: 'A talk needs a session or a title' };
       if (p.scene === 'countdown' && !p.target) return { ok: false, reason: 'A countdown needs a time' };
       const match = cues.find((c) => c.scene === p.scene && c.slug === p.slug && (p.scene !== 'countdown' || c.target === p.target));
       // A scene that is a cue of the day puts the stage back on the list; any

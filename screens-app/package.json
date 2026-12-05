@@ -29,7 +29,6 @@
       "setup-preload.cjs",
       "console-preload.cjs",
       "config.mjs",
-      "!**/node_modules/**",
       "sound.mjs"
     ],
     "extraResources": [
