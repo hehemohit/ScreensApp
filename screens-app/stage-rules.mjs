@@ -451,8 +451,8 @@ export function applyPress(stage, p, cues, now, gameOpens = -Infinity) {
                 return { ok: false, reason: 'Nothing is looping' };
             if (p.index >= stage.loop.length)
                 return { ok: false, reason: 'The loop has no such scene' };
-            // The clock the loop turns by, moved so this scene is the one up now.
-            return { ok: true, stage: { ...stage, since: new Date(now - p.index * LOOP_MS).toISOString() } };
+            // The clock the loop turns by, moved 5 s into this scene's slot so clock jitter never flashes the previous scene.
+            return { ok: true, stage: { ...stage, since: new Date(now - p.index * LOOP_MS - 5000).toISOString() } };
         case 'flag':
             if (!p.code)
                 return { ok: false, reason: 'The Green Flag has no code yet' };

@@ -121,8 +121,23 @@ export function slideKey(key: string, repeat = false): 'next' | 'prev' | null {
   return null;
 }
 
-/** The socket a screen holds, for the one thing it may send: the clicker. */
-let current: { emit: (event: string, ...args: unknown[]) => unknown } | null = null;
+type ScreenSocket = {
+  emit: (event: string, ...args: unknown[]) => unknown;
+  on: (event: string, fn: (...args: any[]) => void) => unknown;
+  off: (event: string, fn: (...args: any[]) => void) => unknown;
+  connected?: boolean;
+};
+
+/** The socket a screen holds, for the clicker and capture-card relay. */
+let current: ScreenSocket | null = null;
+const socketListeners = new Set<(s: ScreenSocket | null) => void>();
+
+export function getScreenSocket(): ScreenSocket | null { return current; }
+export function onScreenSocket(fn: (s: ScreenSocket | null) => void): () => void {
+  socketListeners.add(fn);
+  fn(current);
+  return () => { socketListeners.delete(fn); };
+}
 
 /** Send the speaker's click to AMS, which moves the slide on every screen. */
 export function sendClicker(dir: 'next' | 'prev'): void {
@@ -186,6 +201,7 @@ export function useFeed(screen: ScreenId, pass: Pass, off = false): Feed {
     const options = { path: '/api/ams/socket.io', auth: id.auth, transports: ['websocket', 'polling'] };
     const socket = base ? io(base, options) : io(options);
     current = socket;
+    socketListeners.forEach((fn) => fn(socket));
     // A new connection: the first view it brings is AMS as it is now (newer, above).
     socket.on('connect', () => setFeed((f) => ({ ...f, online: true, refused: null, settled: false })));
     socket.on('disconnect', (reason: string) => {
@@ -212,7 +228,7 @@ export function useFeed(screen: ScreenId, pass: Pass, off = false): Feed {
     socket.on('view', (v: ScreenView) => take(v, null));
     socket.on('board', (b: Board) => take(null, b));
     const beat = setInterval(() => socket.emit('beat'), 20_000);
-    return () => { live = false; clearInterval(beat); if (current === socket) current = null; socket.close(); };
+    return () => { live = false; clearInterval(beat); if (current === socket) { current = null; socketListeners.forEach((fn) => fn(null)); } socket.close(); };
   }, [screen, pin, preview, off]);
 
   return feed;

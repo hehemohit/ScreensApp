@@ -85,8 +85,8 @@ export function settle(saved) {
   const controls = consoleFor(saved?.controls, { origin: ams }, ams);
   if (!controls) return { ok: false, why: 'The controls address is not one. Leave it empty to work it out from the AMS address.' };
   const mode = MODES.includes(saved?.mode) ? saved.mode : 'preview';
-  // The wall's capture card, by its name (22 Oct); no other screen opens one.
-  const capture = saved.screen === 'wall' ? String(saved?.capture ?? '').trim() : '';
+  // The wall or TVs capture card, by its name.
+  const capture = (saved.screen === 'wall' || saved.screen === 'tv') ? String(saved?.capture ?? '').trim() : '';
   return { ok: true, role: 'screen', pin, link, ams, controls, mode, display: saved?.display ?? null, calm: !!saved?.calm, capture, dualConsole: saved?.dualConsole !== false };
 }
 
@@ -124,7 +124,7 @@ export function consoleRoute(method, pathname) {
  * have; never another screen; never anything that is not ours.
  */
 export function mayUseCamera(s, url) {
-  return !!s && s.role === 'screen' && s.link?.screen === 'wall' && String(url ?? '').startsWith('app://screens/');
+  return !!s && s.role === 'screen' && (s.link?.screen === 'wall' || s.link?.screen === 'tv') && String(url ?? '').startsWith('app://screens/');
 }
 
 /**

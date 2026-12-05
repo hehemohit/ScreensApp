@@ -9,6 +9,7 @@
 // window on its machine: never the console's small copy of it -- the console
 // laptop has no card -- and never the demo loop.
 import { useEffect, useState } from 'react';
+import { onScreenSocket } from './feed.ts';
 
 /** No frame for this long and the window says so, rather than holding a frozen picture. */
 export const STALL_MS = 2500;
@@ -134,5 +135,174 @@ export function useCapture(on: boolean, wanted: string): { stream: MediaStream |
       setSig('no-signal');
     };
   }, [on, wanted]);
+  return { stream, signal: sig };
+}
+
+/**
+ * Wall side: broadcasts its live capture-card stream over local WebRTC to any TV screen
+ * connected to the same Hub so both Wall and TVs display the laptop simultaneously.
+ */
+export function useCaptureShare(stream: MediaStream | null): void {
+  useEffect(() => {
+    if (!stream || typeof RTCPeerConnection === 'undefined') return;
+    const peers = new Map<string, RTCPeerConnection>();
+    let activeSock: { emit: (e: string, ...a: unknown[]) => unknown; on: (e: string, f: (...a: any[]) => void) => unknown; off: (e: string, f: (...a: any[]) => void) => unknown } | null = null;
+
+    const closeAll = () => {
+      peers.forEach((pc) => pc.close());
+      peers.clear();
+    };
+
+    const onWant = async ({ from }: { from?: string }) => {
+      if (!from || !activeSock) return;
+      peers.get(from)?.close();
+      const pc = new RTCPeerConnection({ iceServers: [] });
+      peers.set(from, pc);
+      for (const track of stream.getVideoTracks()) pc.addTrack(track, stream);
+      pc.onicecandidate = (e) => {
+        if (e.candidate && activeSock) activeSock.emit('capture:signal', { to: from, candidate: e.candidate });
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
+          pc.close();
+          if (peers.get(from) === pc) peers.delete(from);
+        }
+      };
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        activeSock?.emit('capture:signal', { to: from, sdp: pc.localDescription });
+      } catch {
+        pc.close();
+        if (peers.get(from) === pc) peers.delete(from);
+      }
+    };
+
+    const onSignal = async (msg: { from?: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }) => {
+      const pc = msg?.from ? peers.get(msg.from) : undefined;
+      if (!pc) return;
+      try {
+        if (msg.sdp) await pc.setRemoteDescription(msg.sdp);
+        if (msg.candidate) await pc.addIceCandidate(msg.candidate);
+      } catch { /* ignore stale candidate */ }
+    };
+
+    const unsub = onScreenSocket((s) => {
+      if (activeSock) {
+        activeSock.off('capture:want', onWant);
+        activeSock.off('capture:signal', onSignal);
+        activeSock.off('connect', emitReady);
+      }
+      closeAll();
+      activeSock = s;
+      if (!s) return;
+      s.on('capture:want', onWant);
+      s.on('capture:signal', onSignal);
+      s.on('connect', emitReady);
+      s.emit('capture:ready');
+    });
+
+    function emitReady() { activeSock?.emit('capture:ready'); }
+
+    return () => {
+      unsub();
+      if (activeSock) {
+        activeSock.off('capture:want', onWant);
+        activeSock.off('capture:signal', onSignal);
+        activeSock.off('connect', emitReady);
+        activeSock.emit('capture:ended');
+      }
+      closeAll();
+    };
+  }, [stream]);
+}
+
+/**
+ * TV side: receives the Wall's live capture-card stream over local WebRTC when available
+ * so USB capture cards locked exclusively by the Wall still appear live on TVs.
+ */
+export function useRemoteCapture(on: boolean): { stream: MediaStream | null; signal: Signal } {
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [sig, setSig] = useState<Signal>('no-signal');
+
+  useEffect(() => {
+    if (!on || typeof RTCPeerConnection === 'undefined') { setStream(null); setSig('no-signal'); return; }
+    let pc: RTCPeerConnection | null = null;
+    let peerId: string | null = null;
+    let activeSock: { emit: (e: string, ...a: unknown[]) => unknown; on: (e: string, f: (...a: any[]) => void) => unknown; off: (e: string, f: (...a: any[]) => void) => unknown } | null = null;
+
+    const drop = () => {
+      pc?.close(); pc = null; peerId = null;
+      setStream(null);
+      setSig('no-signal');
+    };
+    const want = () => { activeSock?.emit('capture:want'); };
+    const onReady = () => { if (!pc) want(); };
+    const onEnded = () => { drop(); };
+
+    const onSignal = async (msg: { from?: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }) => {
+      if (!msg?.from || !activeSock) return;
+      try {
+        if (msg.sdp?.type === 'offer') {
+          pc?.close();
+          peerId = msg.from;
+          const next = new RTCPeerConnection({ iceServers: [] });
+          pc = next;
+          next.ontrack = (e) => {
+            if (pc !== next) return;
+            const s = e.streams[0] ?? new MediaStream([e.track]);
+            setStream(s);
+            setSig('live');
+          };
+          next.onicecandidate = (e) => {
+            if (e.candidate && activeSock && peerId) activeSock.emit('capture:signal', { to: peerId, candidate: e.candidate });
+          };
+          next.onconnectionstatechange = () => {
+            if (pc === next && (next.connectionState === 'failed' || next.connectionState === 'closed' || next.connectionState === 'disconnected')) {
+              drop();
+            }
+          };
+          await next.setRemoteDescription(msg.sdp);
+          const ans = await next.createAnswer();
+          await next.setLocalDescription(ans);
+          activeSock.emit('capture:signal', { to: peerId, sdp: next.localDescription });
+        } else if (msg.candidate && pc && msg.from === peerId) {
+          await pc.addIceCandidate(msg.candidate);
+        }
+      } catch { drop(); }
+    };
+
+    const unsub = onScreenSocket((s) => {
+      if (activeSock) {
+        activeSock.off('capture:ready', onReady);
+        activeSock.off('capture:ended', onEnded);
+        activeSock.off('capture:signal', onSignal);
+        activeSock.off('connect', want);
+      }
+      drop();
+      activeSock = s;
+      if (!s) return;
+      s.on('capture:ready', onReady);
+      s.on('capture:ended', onEnded);
+      s.on('capture:signal', onSignal);
+      s.on('connect', want);
+      want();
+    });
+
+    const retry = setInterval(() => { if (!pc && activeSock) want(); }, RETRY_MS);
+
+    return () => {
+      clearInterval(retry);
+      unsub();
+      if (activeSock) {
+        activeSock.off('capture:ready', onReady);
+        activeSock.off('capture:ended', onEnded);
+        activeSock.off('capture:signal', onSignal);
+        activeSock.off('connect', want);
+      }
+      drop();
+    };
+  }, [on]);
+
   return { stream, signal: sig };
 }

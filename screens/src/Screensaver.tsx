@@ -82,26 +82,15 @@ export function Screensaver({ W, H, now, logo, burst = true, ground = true, wipe
 
 function Turn({ W, H, turn, now, logo, variant, burst, calm, wipe, liftBottom = 0 }: { W: number; H: number; turn: number; now: number; logo: number; variant: LogoVariant; burst: boolean; calm: boolean; wipe: boolean; liftBottom?: number }) {
   const [out] = useState(() => Math.max(0, (turn + 1) * LOOP_MS - 560 - now));
-  const pillSize = Math.max(10, Math.min(Math.round(H * 0.02), Math.round(W * 0.015)));
-  const pillPad = `${Math.max(4, Math.round(H * 0.006))}px ${Math.max(12, Math.round(H * 0.02))}px`;
   return (
     <div className="abs" style={{ inset: 0, display: 'grid', placeItems: 'center', padding: `0 ${Math.round(W * 0.04)}px ${liftBottom}px`, zIndex: 4 }}>
       <div className={calm ? undefined : 'bl-out'} style={{ maxWidth: '100%', display: 'grid', justifyItems: 'center', gap: Math.max(10, Math.round(H * 0.024)), ...at(out) }}>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: pillSize, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#8ab4f8', fontWeight: 600 }}>
-          GDG CLOUD PUNE PRESENTS
-        </span>
+        <img
+          src="/ccd/gdg-cloud-pune.png"
+          alt="GDG Cloud Pune"
+          style={{ height: Math.max(36, Math.round(logo * 0.42)), width: 'auto', display: 'block', objectFit: 'contain' }}
+        />
         <BuildLogo height={logo} variant={variant} idle />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: Math.max(8, Math.round(H * 0.016)), flexWrap: 'wrap', marginTop: Math.max(4, Math.round(H * 0.006)) }}>
-          <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: pillPad, fontSize: pillSize, fontWeight: 700, background: '#f9ab00', color: '#1e1e1e' }}>
-            DEC 06, 2026
-          </span>
-          <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: pillPad, fontSize: pillSize, fontWeight: 500, background: '#262626', color: '#f0f0f0' }}>
-            The Orchid Hotel, Balewadi
-          </span>
-          <span style={{ border: '2px solid #34a853', borderRadius: 999, padding: pillPad, fontSize: pillSize, fontWeight: 600, background: '#1e1e1e', color: '#7fd39a' }}>
-            Google Cloud &amp; AI
-          </span>
-        </div>
       </div>
       {burst && <Confetti w={W} h={H} x={W / 2} y={H * 0.58} seed={turn} n={90} delay={1150} />}
       {wipe && !calm && <Wipe W={W} H={H} />}

@@ -11,8 +11,8 @@ export const logoWidth = (height: number, variant: LogoVariant = 'horizontal') =
   if (variant === 'mark') return Math.round(height * 1.45);
   if (variant === 'stacked') return Math.round(height * 1.15);
   if (variant === 'twoline') return Math.round(height * 3.8);
-  if (variant === 'compact') return Math.round(height * 7.9);
-  return Math.round(height * 7.8);
+  if (variant === 'compact') return Math.round(height * 4.95);
+  return Math.round(height * 6.6);
 };
 
 export function CloudMark({ height, stroke = '#f0f0f0', strokeWidth = 3 }: { height: number; stroke?: string; strokeWidth?: number }) {
@@ -67,6 +67,15 @@ export function Logo({
   }
 
   if (variant === 'compact') {
+    if (theme === 'dark') {
+      return (
+        <img
+          src="/ccd/gdg-cloud-pune.png"
+          alt="GDG Cloud Pune"
+          style={{ height, width: 'auto', display: 'block', objectFit: 'contain' }}
+        />
+      );
+    }
     const bw = Math.max(2, Math.round(height * 0.04));
     const fs = Math.max(14, Math.round(height * 0.34));
     const pfs = Math.max(11, Math.round(height * 0.24));
@@ -106,14 +115,15 @@ export function Logo({
     const pfs = Math.max(14, Math.round(height * 0.18));
     const bw = Math.max(2, Math.round(height * 0.022));
     return (
-      <div role="img" aria-label="Cloud Community Day 2026 Pune" style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(height * 0.18), color: outline }}>
-        <CloudMark height={cloudH} stroke={outline} strokeWidth={3} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: Math.round(height * 0.08) }}>
+      <div role="img" aria-label="Cloud Community Day 2026 Pune" style={{ display: 'inline-flex', alignItems: 'center', color: outline }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: Math.round(height * 0.08) }}>
           <span style={{ fontFamily: 'var(--font-headline)', fontWeight: 700, fontSize: fs, lineHeight: 0.9, letterSpacing: '-0.025em', whiteSpace: 'nowrap' }}>Cloud<br />Community Day</span>
-          <FourColorBar height={Math.max(8, Math.round(height * 0.09))} outline={outline} borderWidth={bw} />
-          <div style={{ display: 'flex', gap: Math.max(6, Math.round(height * 0.06)) }}>
-            <span style={{ border: `${bw}px solid ${outline}`, borderRadius: 999, padding: `${Math.round(pfs * 0.28)}px ${Math.round(pfs * 0.65)}px`, fontSize: pfs, lineHeight: 1, fontWeight: 600, background: yearBg, color: yearFg }}>2026</span>
-            <span style={{ flex: 1, textAlign: 'center', border: `${bw}px solid ${outline}`, borderRadius: 999, padding: `${Math.round(pfs * 0.28)}px ${Math.round(pfs * 0.65)}px`, fontSize: pfs, lineHeight: 1, fontWeight: 500 }}>Pune</span>
+          <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', gap: Math.round(height * 0.06) }}>
+            <div style={{ display: 'flex', gap: Math.max(6, Math.round(height * 0.06)) }}>
+              <span style={{ border: `${bw}px solid ${outline}`, borderRadius: 999, padding: `${Math.round(pfs * 0.28)}px ${Math.round(pfs * 0.65)}px`, fontSize: pfs, lineHeight: 1, fontWeight: 600, background: yearBg, color: yearFg }}>2026</span>
+              <span style={{ textAlign: 'center', border: `${bw}px solid ${outline}`, borderRadius: 999, padding: `${Math.round(pfs * 0.28)}px ${Math.round(pfs * 0.65)}px`, fontSize: pfs, lineHeight: 1, fontWeight: 500 }}>Pune</span>
+            </div>
+            <FourColorBar height={Math.max(8, Math.round(height * 0.09))} gap={Math.max(4, Math.round(height * 0.05))} outline={outline} borderWidth={bw} />
           </div>
         </div>
       </div>
@@ -121,24 +131,20 @@ export function Logo({
   }
 
   // Primary horizontal lockup with year + city + 4-color bar
-  const cloudH = Math.round(height * 0.72);
   const fs = Math.round(height * 0.48);
   const pfs = Math.max(14, Math.round(height * 0.19));
   const bw = Math.max(2, Math.round(height * 0.022));
   return (
-    <div role="img" aria-label="Cloud Community Day 2026 Pune" style={{ display: 'inline-flex', alignItems: 'flex-end', gap: Math.round(height * 0.24), color: outline }}>
-      <div style={{ marginBottom: Math.round(height * 0.18) }}>
-        <CloudMark height={cloudH} stroke={outline} strokeWidth={3} />
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: Math.round(height * 0.14) }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: Math.round(height * 0.16) }}>
-          <span style={{ fontFamily: 'var(--font-headline)', fontWeight: 700, fontSize: fs, lineHeight: 0.9, letterSpacing: '-0.025em', whiteSpace: 'nowrap' }}>Cloud Community Day</span>
+    <div role="img" aria-label="Cloud Community Day 2026 Pune" style={{ display: 'inline-flex', alignItems: 'center', color: outline }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: Math.round(height * 0.12) }}>
+        <span style={{ fontFamily: 'var(--font-headline)', fontWeight: 700, fontSize: fs, lineHeight: 0.9, letterSpacing: '-0.025em', whiteSpace: 'nowrap' }}>Cloud Community Day</span>
+        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', gap: Math.round(height * 0.09) }}>
           <div style={{ display: 'flex', gap: Math.max(6, Math.round(height * 0.07)) }}>
             <span style={{ border: `${bw}px solid ${outline}`, borderRadius: 999, padding: `${Math.round(pfs * 0.25)}px ${Math.round(pfs * 0.7)}px`, fontWeight: 600, fontSize: pfs, lineHeight: 1, background: yearBg, color: yearFg }}>2026</span>
             <span style={{ border: `${bw}px solid ${outline}`, borderRadius: 999, padding: `${Math.round(pfs * 0.25)}px ${Math.round(pfs * 0.7)}px`, fontWeight: 500, fontSize: pfs, lineHeight: 1 }}>Pune</span>
           </div>
+          <FourColorBar height={Math.max(8, Math.round(height * 0.11))} gap={Math.max(4, Math.round(height * 0.06))} outline={outline} borderWidth={bw} />
         </div>
-        <FourColorBar height={Math.max(8, Math.round(height * 0.12))} outline={outline} borderWidth={bw} />
       </div>
     </div>
   );

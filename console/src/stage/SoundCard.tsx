@@ -77,12 +77,14 @@ export function Pads({ compact = false }: { compact?: boolean }) {
       {PADS.map((p) => {
         const list = tracksFor(p.n, st.music);
         const idx = (st.chosen[p.n] ?? 0) % Math.max(1, list.length);
+        const isLoopPad = p.n === 4 || p.n === 6;
+        const loopOn = st.loop[p.n] ?? (isLoopPad || p.mode === 'repeat');
         return (
           <div key={p.n} className="snd-pad" data-pad={p.n} data-playing={st.playing.includes(p.n) ? '' : undefined}
             data-suggested={st.suggested === p.n ? '' : undefined} data-empty={list.length ? undefined : ''}>
             <button type="button" disabled={!list.length} onClick={() => engine.pad(p.n)} title={p.hint}>
               <kbd>{p.key}</kbd><b>{p.label}</b>
-              <small>{list.length ? `${list[idx].name}${p.mode === 'once' ? '' : ` · ${p.mode}`}` : 'No tracks'}</small>
+              <small>{list.length ? `${list[idx].name}${loopOn ? ' · loop' : p.mode === 'once' ? '' : ` · ${p.mode}`}` : 'No tracks'}</small>
             </button>
             {!compact && list.length > 1 && (
               <select aria-label={`${p.label}: the track`} value={idx} onChange={(e) => { engine.choose(p.n, Number(e.target.value)); e.target.blur(); }}>
@@ -96,15 +98,49 @@ export function Pads({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Loop toggle and volume sliders for Break Bed (4) and Lunch Bed (6) right inside the Sound section. */
+export function BedControls() {
+  const st = useEngine();
+  const beds = [4, 6].map((n) => PADS.find((p) => p.n === n)!).filter(Boolean);
+  return (
+    <div className="snd-beds">
+      {beds.map((p) => {
+        const hasTracks = tracksFor(p.n, st.music).length > 0;
+        const loopOn = st.loop[p.n] ?? true;
+        const vol = st.padVol[p.n] ?? p.vol;
+        const playing = st.playing.includes(p.n);
+        return (
+          <div key={p.n} className="snd-bed" data-playing={playing ? '' : undefined}>
+            <button type="button" className="sg-pill" data-small="" data-ink={playing ? '' : undefined} data-line={playing ? undefined : ''} disabled={!hasTracks} onClick={() => engine.pad(p.n)}>
+              {p.label}{playing ? ' · Playing' : ''}
+            </button>
+            <label className="snd-bed-loop">
+              <input type="checkbox" checked={loopOn} onChange={(e) => engine.setPadLoop(p.n, e.target.checked)} />
+              <span>Loop</span>
+            </label>
+            <label className="snd-bed-vol" aria-label={`${p.label} volume`}>
+              <input type="range" min={0} max={100} step={5} value={vol} onChange={(e) => engine.setPadVol(p.n, Number(e.target.value))} onPointerUp={(e) => e.currentTarget.blur()} />
+              <span>{vol}%</span>
+            </label>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The master volume, Fade all and Stop. */
 export function Controls() {
   const st = useEngine();
   return (
-    <div className="snd-controls">
-      <label className="snd-vol">Volume <input type="range" min={0} max={1} step={0.05} value={st.master} onChange={(e) => engine.setMaster(Number(e.target.value))} onPointerUp={(e) => e.currentTarget.blur()} /> <span>{Math.round(st.master * 100)}</span></label>
-      <button type="button" className="sg-pill" data-line="" data-small="" onClick={() => engine.fadeAll()}>Fade all <kbd>F</kbd></button>
-      <button type="button" className="sg-pill" data-line="" data-small="" onClick={() => engine.stopAll()}>Stop <kbd>Shift+Esc</kbd></button>
-    </div>
+    <>
+      <BedControls />
+      <div className="snd-controls">
+        <label className="snd-vol">Master <input type="range" min={0} max={1} step={0.05} value={st.master} onChange={(e) => engine.setMaster(Number(e.target.value))} onPointerUp={(e) => e.currentTarget.blur()} /> <span>{Math.round(st.master * 100)}</span></label>
+        <button type="button" className="sg-pill" data-line="" data-small="" onClick={() => engine.fadeAll()}>Fade all <kbd>F</kbd></button>
+        <button type="button" className="sg-pill" data-line="" data-small="" onClick={() => engine.stopAll()}>Stop <kbd>Shift+Esc</kbd></button>
+      </div>
+    </>
   );
 }
 

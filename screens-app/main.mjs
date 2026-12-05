@@ -513,12 +513,12 @@ function start() {
 
 app.whenReady().then(async () => {
   try {
-    localBackend = await startLocalBackend({ dataDir: join(app.getPath('userData'), 'local-backend'), port: 4314 });
+    localBackend = await startLocalBackend({ dataDir: join(app.getPath('userData'), 'local-backend'), soundDir: SOUND_DIR, port: 4314 });
     console.log(`[local-backend] listening on ${localBackend.url}`);
   } catch (err) {
     console.warn('[local-backend] port 4314 busy, using ephemeral port:', err?.message ?? err);
     try {
-      localBackend = await startLocalBackend({ dataDir: join(app.getPath('userData'), 'local-backend'), port: 0 });
+      localBackend = await startLocalBackend({ dataDir: join(app.getPath('userData'), 'local-backend'), soundDir: SOUND_DIR, port: 0 });
       console.log(`[local-backend] listening on ${localBackend.url}`);
     } catch (e2) {
       console.error('[local-backend] failed to start:', e2);

@@ -12,11 +12,11 @@ import { execFileSync } from 'node:child_process';
 import { padOf, trackName, readPaManifest } from './sound.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = process.env.SOUND_SRC ?? join(homedir(), 'Downloads', 'DevFest', 'Sound');
+const SRC = process.env.SOUND_SRC ?? join(HERE, '..', 'Assets', 'Sound');
 const OUT = join(HERE, 'sound');
 const MUSIC = join(SRC, 'Music'), PA = join(SRC, 'Announcements', 'devfest-pa-audio');
-if (!existsSync(MUSIC) || !existsSync(join(PA, 'manifest.js'))) {
-  console.error(`No sound to pack: ${MUSIC} and ${PA}/manifest.js are needed.`);
+if (!existsSync(MUSIC)) {
+  console.error(`No sound to pack: ${MUSIC} is needed.`);
   process.exit(1);
 }
 rmSync(OUT, { recursive: true, force: true });
@@ -28,13 +28,16 @@ const music = readdirSync(MUSIC).filter((f) => padOf(f) !== null).sort((a, b) =>
   return { pad: padOf(f), file: `music/${f}`, name: trackName(f) };
 });
 
-const { items } = readPaManifest(readFileSync(join(PA, 'manifest.js'), 'utf8'));
-const pa = items.map((it) => {
-  if (!it.file || !existsSync(join(PA, it.file))) return { ...it, file: null };
-  const mp3 = basename(it.file).replace(/\.wav$/i, '.mp3');
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(PA, it.file), '-codec:a', 'libmp3lame', '-b:a', '192k', join(OUT, 'pa', mp3)]);
-  return { ...it, file: `pa/${mp3}` };
-});
+let pa = [];
+if (existsSync(join(PA, 'manifest.js'))) {
+  const { items } = readPaManifest(readFileSync(join(PA, 'manifest.js'), 'utf8'));
+  pa = items.map((it) => {
+    if (!it.file || !existsSync(join(PA, it.file))) return { ...it, file: null };
+    const mp3 = basename(it.file).replace(/\.wav$/i, '.mp3');
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(PA, it.file), '-codec:a', 'libmp3lame', '-b:a', '192k', join(OUT, 'pa', mp3)]);
+    return { ...it, file: `pa/${mp3}` };
+  });
+}
 
 writeFileSync(join(OUT, 'sound.json'), JSON.stringify({ music, pa }, null, 1));
 console.log(`packed ${music.length} music tracks and ${pa.filter((x) => x.file).length} of ${pa.length} announcements into ${OUT}`);

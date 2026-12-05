@@ -26,7 +26,7 @@ import { TrainWelcomeAnimation } from './TrainWelcomeAnimation.tsx';
 import { Race } from './parts/Race.tsx';
 import { Slide, useFailedDecks } from './parts/Slide.tsx';
 import { slidesDrawn } from './decks.ts';
-import { appCapture, captureWanted, useCapture, type Signal } from './capture.ts';
+import { appCapture, captureWanted, useCapture, useCaptureShare, type Signal } from './capture.ts';
 import { LaptopFeed, LaptopPanel } from './parts/Laptop.tsx';
 import { amsBase } from './feed.ts';
 import { bars, breakNext, cellFor, countdownSlug, initials, nextAfter, photoUrl, sceneKey, talkCard, textOn, type TalkCard } from './plan.ts';
@@ -61,6 +61,7 @@ export function Wall({ feed, settings, armed, preview, copy, demo }: { feed: Fee
   // The presentation laptop's capture card, open for as long as the wall runs (22 Oct). A hook: before any return.
   const camOn = captureWanted({ screen: 'wall', copy, demo });
   const cam = useCapture(camOn, appCapture());
+  useCaptureShare(camOn && cam.signal === 'live' ? cam.stream : null);
   const g = geometry(settings);
   const view = feed.view;
   const pa = paLine(view?.stage.pa, now);
@@ -195,6 +196,8 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
   const rightX = g.S.x + g.S.w + g.pad;
   const rightW = g.W - rightX - g.pad;
   const sp = talk?.speakers[0] ?? null;
+  const cardPad = Math.round(g.pad * 0.55);
+  const leftColW = sp ? Math.min(colW, Math.round(g.S.h * 0.44) + 2 * cardPad) : colW;
   // Over the talk only what AMS still sends: a question hidden, or a poll gone, is nothing over it.
   const over = (st.overlay?.kind === 'question' && !view.question) || (st.overlay?.kind === 'poll' && view.poll?.id !== st.overlay.id)
     ? null : st.overlay;
@@ -215,21 +218,21 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
       />
       <div className="abs wada-grid-floor" style={{ inset: 0, opacity: 0.3, pointerEvents: 'none' }} />
       {!calm && <PolyBirds W={g.W} H={g.H} zIndex={2} />}
-      <PolyTalkDecor g={g} rightX={rightX} rightW={rightW} calm={calm} />
+      <PolyTalkDecor g={g} calm={calm} />
 
       {/* Left column: speaker sticker card, Google Four bar, and talk title */}
-      <div className="abs" style={{ left: g.pad, top: g.S.y, width: colW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.52), zIndex: 3 }}>
-        {talk && sp && <div className="m-rise" style={at(250)}><CrewCard g={g} talk={talk} sp={sp} board={board} width={colW} /></div>}
+      <div className="abs" style={{ left: g.pad, top: g.S.y, width: leftColW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.52), zIndex: 3 }}>
+        {talk && sp && <div className="m-rise" style={at(250)}><CrewCard g={g} talk={talk} sp={sp} board={board} width={leftColW} /></div>}
         {talk && !sp && <div className="eyebrow m-pop" style={{ fontSize: g.floor, color: textOn(talk.colour), ...at(250) }}>{talk.line} LINE</div>}
         {talk && (
-          <div style={{ display: 'flex', gap: 6, width: '70%', height: 5 }}>
+          <div style={{ display: 'flex', gap: 6, width: '100%', height: 5 }}>
             <span style={{ flex: 1, borderRadius: 999, background: '#4285f4' }} />
             <span style={{ flex: 1, borderRadius: 999, background: '#34a853' }} />
             <span style={{ flex: 1, borderRadius: 999, background: '#f9ab00' }} />
             <span style={{ flex: 1, borderRadius: 999, background: '#ea4335' }} />
           </div>
         )}
-        {talk && <Fit className="headline" text={talk.title} width={colW} height={Math.round(g.floor * 2.5)} floor={g.floor} ceiling={Math.round(g.floor * 1.4)} style={{ color: '#f9ab00' }} typeOn={550} />}
+        {talk && <Fit className="headline" text={talk.title} width={leftColW} height={Math.round(g.floor * 2.8)} floor={g.floor} ceiling={Math.round(g.floor * 1.4)} style={{ color: '#f9ab00' }} typeOn={550} />}
       </div>
 
       {/* Center slides window framed in crisp Off White sticker border with subtle elevation */}
@@ -253,23 +256,14 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
           : cam ? <LaptopFeed stream={cam.stream} signal={cam.signal} floor={g.floor} /> : <LaptopPanel floor={g.floor} />}
       </div>
 
-      {/* Right of the window: CCD Pune badge card and now / next; a poll takes the column while it is up. */}
+      {/* Right of the window: now / next; a poll takes the column while it is up. */}
       <div className="abs" style={{ left: rightX, top: g.S.y, width: rightW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.6), zIndex: 3 }}>
         {over?.kind === 'poll' && view.poll?.id === over.id ? (
           <div style={{ position: 'relative', height: g.S.h, borderRadius: Math.round(g.pad * 0.9), overflow: 'hidden', boxShadow: `inset 0 0 0 ${Math.max(3, Math.round(g.floor * 0.08))}px var(--ink)` }}>
             <PollPanel key={view.poll.id} poll={view.poll} w={rightW} h={g.S.h} floor={g.floor} compact />
           </div>
         ) : (
-          <>
-            <div className="sticker-card m-rise" style={{ padding: g.pad, display: 'grid', gap: Math.round(g.pad * 0.45), ...at(400) }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '5px 12px', fontSize: Math.round(g.floor * 0.72), fontWeight: 700, background: '#f9ab00', color: '#1e1e1e' }}>CCD Pune 2026</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: Math.round(g.floor * 0.68), color: '#8ab4f8', letterSpacing: '0.06em' }}>@gdgcloudpune</span>
-              </div>
-              <Fit text="One day of Google Cloud & AI, in Pune." width={rightW - 2 * g.pad} height={g.floor * 3.0} floor={g.floor} ceiling={Math.round(g.floor * 1.1)} />
-            </div>
-            <NowNext g={g} talk={talk} board={board} now={now} width={rightW} />
-          </>
+          <NowNext g={g} talk={talk} board={board} now={now} width={rightW} />
         )}
       </div>
 
@@ -395,12 +389,15 @@ function Countdown({ g, view, board, now, showWada = true }: { g: Geometry; view
   // The session it counts to: the cue's own, or -- a part of the day, with no session -- what starts at the part's time (the final review, 18 Oct).
   const slug = countdownSlug(st, board, now);
   const talk = slug ? talkCard(slug, board, null) : null;
+  const splitTracks = slug === 'sayed-imran';
   const digits = countdownText(left);
   const wide = g.W / g.H > 2.2;
   const wadaW = Math.round(g.W * (wide ? 0.36 : 0.46));
   const wadaH = Math.round(g.H * (wide ? 0.68 : 0.58));
   const wadaX = g.W - wadaW;
-  const leftW = Math.min(Math.round(g.W * (wide ? 0.48 : 0.5)), Math.max(280, g.W - wadaW * 0.62 - g.pad * 3));
+  const leftW = splitTracks
+    ? Math.min(Math.round(g.W * (wide ? 0.56 : 0.58)), Math.max(320, g.W - wadaW * 0.66 - g.pad * 3))
+    : Math.min(Math.round(g.W * (wide ? 0.48 : 0.5)), Math.max(280, g.W - wadaW * 0.62 - g.pad * 3));
   const contentH = g.S.y + g.S.h;
   const cell = cellFor(digits.length, leftW, Math.round(g.H * 0.24));
   const pillFont = Math.max(11, Math.min(Math.round(g.floor * 0.8), Math.round(leftW * 0.032)));
@@ -464,6 +461,22 @@ function Countdown({ g, view, board, now, showWada = true }: { g: Geometry; view
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: Math.round(g.pad * 0.35), flexWrap: 'wrap' }}>
+          {splitTracks && (
+            <span
+              style={{
+                border: '2px solid #f0f0f0',
+                borderRadius: 999,
+                padding: '5px 14px',
+                fontSize: pillFont,
+                fontWeight: 700,
+                background: '#4285f4',
+                color: '#f0f0f0',
+                letterSpacing: '0.04em',
+              }}
+            >
+              POST-KEYNOTE · TRACK SPLIT
+            </span>
+          )}
           <span
             style={{
               border: '2px solid #f0f0f0',
@@ -478,7 +491,7 @@ function Countdown({ g, view, board, now, showWada = true }: { g: Geometry; view
           >
             <TypeOn text={left > 0 ? 'NEXT SESSION IN' : 'STARTING NOW'} start={250} />
           </span>
-          {talk && (
+          {!splitTracks && talk && (
             <span
               style={{
                 border: '2px solid #f0f0f0',
@@ -495,46 +508,108 @@ function Countdown({ g, view, board, now, showWada = true }: { g: Geometry; view
           )}
         </div>
 
-        <div className="m-pop" style={at(400)}>
-          <SplitFlap text={digits} cell={cell} arrive={450} style={{ fontVariantNumeric: 'tabular-nums' }} />
-        </div>
+        {splitTracks ? (
+          <>
+            <Fit
+              className="headline m-slam"
+              text="Lets split Tracks"
+              width={leftW}
+              height={Math.round(g.H * 0.16)}
+              floor={g.floor}
+              ceiling={Math.round(g.H * 0.13)}
+              style={{ color: '#f0f0f0', ...at(300) }}
+            />
 
-        {/* Slim Google Four accent bar */}
-        <div style={{ display: 'flex', gap: 8, width: Math.min(leftW * 0.65, 340), height: 6 }}>
-          <span style={{ flex: 1, borderRadius: 999, background: '#4285f4' }} />
-          <span style={{ flex: 1, borderRadius: 999, background: '#34a853' }} />
-          <span style={{ flex: 1, borderRadius: 999, background: '#f9ab00' }} />
-          <span style={{ flex: 1, borderRadius: 999, background: '#ea4335' }} />
-        </div>
+            {/* Slim Google Four accent bar */}
+            <div style={{ display: 'flex', gap: 8, width: Math.min(leftW * 0.65, 340), height: 6 }}>
+              <span style={{ flex: 1, borderRadius: 999, background: '#4285f4' }} />
+              <span style={{ flex: 1, borderRadius: 999, background: '#34a853' }} />
+              <span style={{ flex: 1, borderRadius: 999, background: '#f9ab00' }} />
+              <span style={{ flex: 1, borderRadius: 999, background: '#ea4335' }} />
+            </div>
 
-        {talk && (
-          <div
-            className="sticker-card m-rise"
-            style={{
-              width: leftW,
-              padding: `${Math.round(g.pad * 0.5)}px ${Math.round(g.pad * 0.75)}px`,
-              display: 'grid',
-              gridTemplateColumns: '6px 1fr auto',
-              alignItems: 'center',
-              gap: Math.round(g.pad * 0.55),
-              ...at(650),
-            }}
-          >
-            <div style={{ width: 6, height: '100%', minHeight: Math.round(g.floor * 2.1), borderRadius: 6, background: talk.colour }} />
-            <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-              <Fit className="headline" text={talk.title} width={Math.max(140, leftW - Math.round(g.pad * 4.2))} height={Math.round(g.floor * 1.5)} floor={g.floor} ceiling={Math.round(g.floor * 1.3)} style={{ color: '#f0f0f0' }} />
-              {talk.speakers.length > 0 && (
-                <div style={{ fontSize: Math.round(g.floor * 0.88), color: '#b8b8b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {talk.speakers.map((p) => p.name).join(' & ')}
+            <div className="m-rise" style={{ width: leftW, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: Math.round(g.pad * 0.6), ...at(550) }}>
+              {talk && (
+                <div className="sticker-card" style={{ padding: `${Math.round(g.pad * 0.55)}px ${Math.round(g.pad * 0.7)}px`, display: 'grid', gap: Math.round(g.pad * 0.35), alignContent: 'start' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '3px 10px', fontSize: Math.round(pillFont * 0.85), fontWeight: 700, background: '#34a853', color: '#1e1e1e' }}>
+                      MAIN STAGE · {talk.line}
+                    </span>
+                    {talk.start && (
+                      <span className="tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: Math.round(g.floor * 0.9), color: '#f9ab00' }}>
+                        {clockText(talk.start)}
+                      </span>
+                    )}
+                  </div>
+                  <Fit className="headline" text={talk.title} width={Math.max(120, Math.round(leftW * 0.46) - Math.round(g.pad * 1.4))} height={Math.round(g.floor * 2.2)} floor={g.floor} ceiling={Math.round(g.floor * 1.15)} style={{ color: '#f0f0f0' }} />
+                  {talk.speakers.length > 0 && (
+                    <div style={{ fontSize: Math.round(g.floor * 0.85), color: '#b8b8b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {talk.speakers.map((p) => p.name).join(' & ')}
+                    </div>
+                  )}
                 </div>
               )}
+
+              <div className="sticker-card" style={{ padding: `${Math.round(g.pad * 0.55)}px ${Math.round(g.pad * 0.7)}px`, display: 'grid', gap: Math.round(g.pad * 0.35), alignContent: 'start' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ border: '2px solid #f0f0f0', borderRadius: 999, padding: '3px 10px', fontSize: Math.round(pillFont * 0.85), fontWeight: 700, background: '#f9ab00', color: '#1e1e1e' }}>
+                    OTHER TRACKS
+                  </span>
+                  <span className="tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: Math.round(g.floor * 0.9), color: '#8ab4f8' }}>
+                    {talk?.start ? clockText(talk.start) : '10:50'}
+                  </span>
+                </div>
+                <Fit className="headline" text="Head to your chosen track hall" width={Math.max(120, Math.round(leftW * 0.46) - Math.round(g.pad * 1.4))} height={Math.round(g.floor * 2.2)} floor={g.floor} ceiling={Math.round(g.floor * 1.15)} style={{ color: '#f0f0f0' }} />
+                <div style={{ fontSize: Math.round(g.floor * 0.85), color: '#b8b8b8' }}>
+                  Parallel sessions start right after Keynote
+                </div>
+              </div>
             </div>
-            {talk.start && (
-              <span className="tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: Math.round(g.floor * 1.0), color: '#f9ab00' }}>
-                {clockText(talk.start)}
-              </span>
+          </>
+        ) : (
+          <>
+            <div className="m-pop" style={at(400)}>
+              <SplitFlap text={digits} cell={cell} arrive={450} style={{ fontVariantNumeric: 'tabular-nums' }} />
+            </div>
+
+            {/* Slim Google Four accent bar */}
+            <div style={{ display: 'flex', gap: 8, width: Math.min(leftW * 0.65, 340), height: 6 }}>
+              <span style={{ flex: 1, borderRadius: 999, background: '#4285f4' }} />
+              <span style={{ flex: 1, borderRadius: 999, background: '#34a853' }} />
+              <span style={{ flex: 1, borderRadius: 999, background: '#f9ab00' }} />
+              <span style={{ flex: 1, borderRadius: 999, background: '#ea4335' }} />
+            </div>
+
+            {talk && (
+              <div
+                className="sticker-card m-rise"
+                style={{
+                  width: leftW,
+                  padding: `${Math.round(g.pad * 0.5)}px ${Math.round(g.pad * 0.75)}px`,
+                  display: 'grid',
+                  gridTemplateColumns: '6px 1fr auto',
+                  alignItems: 'center',
+                  gap: Math.round(g.pad * 0.55),
+                  ...at(650),
+                }}
+              >
+                <div style={{ width: 6, height: '100%', minHeight: Math.round(g.floor * 2.1), borderRadius: 6, background: talk.colour }} />
+                <div style={{ display: 'grid', gap: 2, minWidth: 0, overflow: 'hidden' }}>
+                  <Fit className="headline" text={talk.title} width={Math.max(140, leftW - Math.round(g.pad * 5.2))} height={Math.round(g.floor * 2.5)} floor={Math.round(g.floor * 0.72)} ceiling={Math.round(g.floor * 1.25)} style={{ color: '#f0f0f0' }} />
+                  {talk.speakers.length > 0 && (
+                    <div style={{ fontSize: Math.round(g.floor * 0.88), color: '#b8b8b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {talk.speakers.map((p) => p.name).join(' & ')}
+                    </div>
+                  )}
+                </div>
+                {talk.start && (
+                  <span className="tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: Math.round(g.floor * 1.0), color: '#f9ab00' }}>
+                    {clockText(talk.start)}
+                  </span>
+                )}
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
 

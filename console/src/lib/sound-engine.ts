@@ -36,6 +36,10 @@ export type EngineState = {
   playing: number[];
   /** Each pad's chosen track, by its place in the pad's list. */
   chosen: Record<number, number>;
+  /** Per-pad continuous loop override (defaults to true for Break Bed 4 and Lunch Bed 6). */
+  loop: Record<number, boolean>;
+  /** Per-pad volume 0..100 (defaults to pad.vol). */
+  padVol: Record<number, number>;
   /** The announcement playing, by id. */
   pa: string | null;
   master: number;
@@ -48,19 +52,26 @@ export type EngineState = {
 
 type Sounding = { n: number; idx: number; el: HTMLAudioElement; gain: GainNode };
 const KEY = 'df26-sound';
+const DEFAULT_LOOP: Record<number, boolean> = { 4: true, 6: true };
 
-function saved(): { master: number; chosen: Record<number, number>; captions: boolean } {
+function saved(): { master: number; chosen: Record<number, number>; loop: Record<number, boolean>; padVol: Record<number, number>; captions: boolean } {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { master: typeof o.master === 'number' ? Math.min(1, Math.max(0, o.master)) : 0.85, chosen: o.chosen && typeof o.chosen === 'object' ? o.chosen : {}, captions: typeof o.captions === 'boolean' ? o.captions : CAPTIONS_FIRST };
-  } catch { return { master: 0.85, chosen: {}, captions: CAPTIONS_FIRST }; }
+    return {
+      master: typeof o.master === 'number' ? Math.min(1, Math.max(0, o.master)) : 0.85,
+      chosen: o.chosen && typeof o.chosen === 'object' ? o.chosen : {},
+      loop: { ...DEFAULT_LOOP, ...(o.loop && typeof o.loop === 'object' ? o.loop : {}) },
+      padVol: o.padVol && typeof o.padVol === 'object' ? o.padVol : {},
+      captions: typeof o.captions === 'boolean' ? o.captions : CAPTIONS_FIRST,
+    };
+  } catch { return { master: 0.85, chosen: {}, loop: { ...DEFAULT_LOOP }, padVol: {}, captions: CAPTIONS_FIRST }; }
 }
 
 const first = saved();
-let state: EngineState = { playing: [], chosen: first.chosen, pa: null, master: first.master, suggested: null, music: [], captions: first.captions };
+let state: EngineState = { playing: [], chosen: first.chosen, loop: first.loop, padVol: first.padVol, pa: null, master: first.master, suggested: null, music: [], captions: first.captions };
 const listeners = new Set<() => void>();
 const set = (next: Partial<EngineState>) => { state = { ...state, ...next }; listeners.forEach((f) => f()); };
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ master: state.master, chosen: state.chosen, captions: state.captions })); } catch { /* the page still plays */ } };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ master: state.master, chosen: state.chosen, loop: state.loop, padVol: state.padVol, captions: state.captions })); } catch { /* the page still plays */ } };
 
 let ac: AudioContext | null = null;
 let master: GainNode, musicBus: GainNode, paBus: GainNode;
@@ -108,14 +119,25 @@ function stopPad(n: number, ms: number) {
   setTimeout(() => { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); }, ms + 50);
 }
 
+function padVolume(n: number): number {
+  const pad = PADS.find((p) => p.n === n);
+  const v = state.padVol[n];
+  return (typeof v === 'number' ? Math.min(100, Math.max(0, v)) : (pad?.vol ?? 100)) / 100;
+}
+
+function padLoop(n: number): boolean {
+  const pad = PADS.find((p) => p.n === n);
+  return state.loop[n] ?? pad?.mode === 'repeat';
+}
+
 function startPad(n: number, idx: number, fadeIn: boolean) {
   const pad = PADS.find((p) => p.n === n);
   const list = tracksFor(n, state.music);
   if (!pad || !list.length) return;
   const track = list[idx % list.length];
-  const vol = pad.vol / 100;
+  const vol = padVolume(n);
   const { el, gain } = route(`/sound/${track.file}`, 'music', fadeIn && pad.fadeIn ? 0 : vol);
-  el.loop = pad.mode === 'repeat';
+  el.loop = padLoop(n);
   const s: Sounding = { n, idx: idx % list.length, el, gain };
   sounding.set(n, s);
   set({ playing: [...sounding.keys()] });
@@ -162,6 +184,21 @@ export const engine = {
   setCaptions(on: boolean) { set({ captions: on }); keep(); },
   /** A pad's track chosen from its list; used the next time it is pressed. */
   choose(n: number, idx: number) { set({ chosen: { ...state.chosen, [n]: idx } }); keep(); },
+  /** Toggle continuous looping for a pad (live-updates if currently playing). */
+  setPadLoop(n: number, on: boolean) {
+    const s = sounding.get(n);
+    if (s) s.el.loop = on;
+    set({ loop: { ...state.loop, [n]: on } });
+    keep();
+  },
+  /** Set a pad's individual volume 0..100 (live-ramps if currently playing). */
+  setPadVol(n: number, vol: number) {
+    const clamped = Math.round(Math.min(100, Math.max(0, vol)));
+    set({ padVol: { ...state.padVol, [n]: clamped } });
+    const s = sounding.get(n);
+    if (s) ramp(s.gain, clamped / 100, 100);
+    keep();
+  },
   setMaster(v: number) {
     const m = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
     if (master) ramp(master, m, 100);

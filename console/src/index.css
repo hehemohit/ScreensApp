@@ -1044,6 +1044,11 @@ button.sg-shot:hover { background: #ebe8e0; }
 .snd-pad[data-playing] > button { border-color: #1f7a3a; background: #e3f3e8; }
 .snd-pad select { font: 400 12px/1 var(--font-sans); padding: 4px 6px; border-radius: 8px; border: 1px solid #e4e1d9; background: #fff; }
 .snd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.snd-beds { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid #e4e1d9; background: #fbfaf7; }
+.snd-bed { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 10px; }
+.snd-bed-loop { display: inline-flex; align-items: center; gap: 5px; font: 500 12px/1 var(--font-sans); color: #3f3d37; cursor: pointer; user-select: none; }
+.snd-bed-vol { display: flex; align-items: center; gap: 6px; font: 500 11px/1 var(--font-mono); color: #55524b; justify-self: end; min-width: 0; }
+.snd-bed-vol input[type="range"] { width: 88px; }
 .snd-vol { display: flex; align-items: center; gap: 8px; font: 500 12px/1 var(--font-sans); margin-right: auto; }
 .snd-list { display: grid; }
 .snd-pa { display: grid; grid-template-columns: 74px 1fr auto auto auto auto; align-items: center; gap: 10px; min-height: 46px; padding: 4px 6px; border-top: 1px solid #efede7; }

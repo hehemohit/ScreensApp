@@ -46,7 +46,7 @@ function defaultSchedule() {
   const agenda = [
     { slug: 'welcome-note', title: 'Welcome Note', start_at: at(10, 0), end_at: at(10, 20), session_type: 'talk' },
     { slug: 'keynote', title: 'Keynote (Common)', start_at: at(10, 20), end_at: at(10, 50), session_type: 'talk' },
-    { slug: 'asmita-khuspe', title: 'Scaling Agentic Workloads on Kubernetes', start_at: at(10, 50), end_at: at(11, 20), session_type: 'talk' },
+    { slug: 'sayed-imran', title: 'Bye Bye Sidekick: Next-Gen Kubernetes Service Mesh without the Overhead', start_at: at(10, 50), end_at: at(11, 20), session_type: 'talk' },
     { slug: 'nikhilesh-tayal', title: 'Engineering Advanced RAG Systems with Gemini on Google Cloud', start_at: at(11, 20), end_at: at(11, 50), session_type: 'talk' },
     { slug: 'activity-buffer-1', title: 'Activity / Buffer (10 mins)', start_at: at(11, 50), end_at: at(12, 0), session_type: 'break' },
     { slug: 'nakul-narang', title: 'Large Scale Enterprise Migration on Google Cloud', start_at: at(12, 0), end_at: at(12, 30), session_type: 'talk' },
@@ -55,12 +55,12 @@ function defaultSchedule() {
     { slug: 'neel-shah', title: 'Agentic SRE with Google Cloud: Detect, Diagnose, and Remediate Faster', start_at: at(14, 0), end_at: at(14, 30), session_type: 'talk' },
     { slug: 'sanika-kotgire', title: 'Engineering Persistent Memory for Gemini Agents', start_at: at(14, 30), end_at: at(14, 45), session_type: 'talk' },
     { slug: 'chinmayi-ds', title: 'Beyond the Endpoint: MCP Authorization with Kuadrant', start_at: at(14, 45), end_at: at(15, 0), session_type: 'talk' },
-    { slug: 'sayed-imran', title: 'Bye Bye Sidekick: Next-Gen Kubernetes Service Mesh without the Overhead', start_at: at(15, 0), end_at: at(15, 30), session_type: 'talk' },
+    { slug: 'asmita-khuspe', title: 'Scaling Agentic Workloads on Kubernetes', start_at: at(15, 0), end_at: at(15, 30), session_type: 'talk' },
     { slug: 'panel-discussion', title: "Classroom to Boardroom: AI's Real Impact", start_at: at(15, 30), end_at: at(16, 25), session_type: 'talk' },
     { slug: 'end-note', title: 'End Note / Buffer / Photos + High Tea', start_at: at(16, 25), end_at: at(16, 50), session_type: 'talk' },
   ];
   const lineup = {
-    'welcome-note': { track: 'MAIN STAGE', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
+    'welcome-note': { track: 'MAIN STAGE', speakers: [{ name: 'Pratik Kale', role: 'Organizer', company: 'GDG Cloud Pune', photo: '/ccd/speakers/pratik-kale.jpg' }] },
     keynote: { track: 'KEYNOTE', speakers: [{ name: 'Vijaykumar Jangamashetti (VJ)', role: 'Staff Google Cloud Consulting Architect', company: '', photo: '/ccd/speakers/vijaykumar-jangamashetti.jpg' }] },
     'asmita-khuspe': { track: 'CLOUD', speakers: [{ name: 'Asmita Khuspe', role: 'Platform Engineer @NCS', company: '', photo: '/ccd/speakers/asmita-khuspe.jpg' }] },
     'nikhilesh-tayal': { track: 'AI', speakers: [{ name: 'Nikhilesh Tayal', role: 'Founder at AIMLetc', company: '', photo: '/ccd/speakers/nikhilesh-tayal.jpg' }] },
@@ -73,10 +73,10 @@ function defaultSchedule() {
     'panel-discussion': {
       track: 'PANEL',
       speakers: [
-        { name: 'Antrixsh Gupta', role: 'Panelist', company: '', photo: null },
-        { name: 'Yogesh Kulkarni', role: 'Panelist', company: '', photo: null },
-        { name: 'Anand Kolharkar', role: 'Panelist', company: '', photo: null },
-        { name: 'Rutuja Udyawar', role: 'Panelist', company: '', photo: null },
+        { name: 'Antrixsh Gupta', role: 'Panelist', company: '', photo: '/ccd/speakers/antrixsh-gupta.webp' },
+        { name: 'Yogesh Kulkarni', role: 'Panelist', company: '', photo: '/ccd/speakers/yogesh-kulkarni.jpg' },
+        { name: 'Anand Kolharkar', role: 'Panelist', company: '', photo: '/ccd/speakers/anand-kolharkar.jpg' },
+        { name: 'Rutuja Udyawar', role: 'Panelist', company: '', photo: '/ccd/speakers/rutuja-udyawar.png' },
       ],
     },
     'end-note': { track: 'CLOSING', speakers: [{ name: 'GDG Cloud Pune Team', role: 'Organizers', company: 'GDG Cloud Pune', photo: null }] },
@@ -125,7 +125,7 @@ function sendJson(res, status, data) {
  * Starts the built-in local stage backend on 127.0.0.1:port.
  * Returns `{ port, url, close }`.
  */
-export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
+export async function startLocalBackend({ dataDir, soundDir, port = 4314 } = {}) {
   const stateFile = dataDir ? join(dataDir, 'ccd-pune-stage.json') : null;
   const decksDir = dataDir ? join(dataDir, 'decks') : null;
   if (dataDir) mkdirSync(dataDir, { recursive: true });
@@ -142,7 +142,7 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
   }
 
   const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
-  const SCHEDULE_VERSION = 7;
+  const SCHEDULE_VERSION = 10;
   const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
   const savedScreens = hasCurrentSchedule ? (saved.screens ?? {}) : {};
   const state = {
@@ -400,6 +400,17 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
     }
 
     if (req.method === 'GET' && path === '/api/ams/sound/pa') return sendJson(res, 200, { items: [] });
+    if (req.method === 'GET' && path.startsWith('/sound/') && soundDir) {
+      const rel = decodeURIComponent(path.slice('/sound/'.length));
+      if (!rel || rel.split(/[\\/]/).some((p) => p === '..' || p === '') || rel.includes('\0')) {
+        res.writeHead(400); return res.end('bad path');
+      }
+      const f = join(soundDir, rel);
+      if (!existsSync(f)) { res.writeHead(404); return res.end('not found'); }
+      const ext = rel.toLowerCase().endsWith('.json') ? 'application/json' : rel.toLowerCase().endsWith('.wav') ? 'audio/wav' : 'audio/mpeg';
+      res.writeHead(200, { 'content-type': ext, 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+      return res.end(readFileSync(f));
+    }
     if (req.method === 'GET' && path === '/api/ams/stage/connections') {
       return sendJson(res, 200, connectionSnapshot());
     }
@@ -538,6 +549,22 @@ export async function startLocalBackend({ dataDir, port = 4314 } = {}) {
       const e = connections.get(socket.id);
       if (e?.status === 'approved' && (dir === 'next' || dir === 'prev')) {
         applyLocalPress({ do: 'slide', dir, pages: 0 });
+      }
+    });
+
+    // Local WebRTC signaling relay so the Wall's capture card streams simultaneously to TVs.
+    socket.on('capture:ready', () => {
+      if (connections.get(socket.id)?.status === 'approved') socket.broadcast.emit('capture:ready');
+    });
+    socket.on('capture:ended', () => {
+      if (connections.get(socket.id)?.status === 'approved') socket.broadcast.emit('capture:ended');
+    });
+    socket.on('capture:want', () => {
+      if (connections.get(socket.id)?.status === 'approved') socket.broadcast.emit('capture:want', { from: socket.id });
+    });
+    socket.on('capture:signal', (msg) => {
+      if (connections.get(socket.id)?.status === 'approved' && msg?.to) {
+        io.to(String(msg.to)).emit('capture:signal', { ...msg, from: socket.id });
       }
     });
     socket.on('disconnect', () => {
