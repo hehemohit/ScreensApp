@@ -484,11 +484,14 @@ export const tvModeAt = (stage, now) => holdModeAt(stage.tv, now);
  */
 export function slideWindow(width, height, aspect = '16:9') {
     const [rw, rh] = aspect === '4:3' ? [4, 3] : [16, 9];
+    const standard = width / height <= 2.2;
     let n = Math.floor((height * 0.86) / rh);
-    if (n * rw > width)
-        n = Math.floor(width / rw);
+    const maxW = standard ? Math.floor(width * 0.60) : width;
+    if (n * rw > maxW)
+        n = Math.floor(maxW / rw);
     const w = n * rw, h = n * rh;
-    return { x: Math.floor((width - w) / 2), y: Math.round(height * 0.04), w, h };
+    const y = standard ? Math.round((height * 0.82 - h) / 2) : Math.round(height * 0.04);
+    return { x: Math.floor((width - w) / 2), y: Math.max(Math.round(height * 0.05), y), w, h };
 }
 /** The dark band at the ring's seam that nothing is drawn across. */
 export const ringGap = (width) => Math.max(16, Math.round(width * 0.03));

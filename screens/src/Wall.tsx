@@ -43,8 +43,8 @@ export const geometry = (s: ScreenSettings): Geometry =>
  * on from its right. Left, because the speaker stands mid-stage.
  */
 export function brandBox(g: Geometry): Rect {
-  const top = g.S.y + g.S.h;
-  const h = Math.round((g.H - top) * 0.72);
+  const top = Math.max(g.S.y + g.S.h, Math.round(g.H * 0.82));
+  const h = Math.min(Math.round(g.H * 0.11), Math.round((g.H - top) * 0.65));
   return { x: g.pad * 2, y: top + Math.round((g.H - top - h) / 2), w: logoWidth(h), h };
 }
 
@@ -197,17 +197,20 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
   const rightX = g.S.x + g.S.w + g.pad;
   const rightW = g.W - rightX - g.pad;
   const sp = talk?.speakers[0] ?? null;
-  const cardPad = Math.round(g.pad * 0.55);
-  const leftColW = sp ? Math.min(colW, Math.round(g.S.h * 0.44) + 2 * cardPad) : colW;
+  const cardPad = Math.round(g.pad * 0.45);
+  const leftColW = sp ? Math.min(colW, Math.round(g.S.h * 0.38) + 2 * cardPad + 48) : colW;
+  const sideTop = Math.min(g.S.y, Math.round(g.H * 0.06));
+  const sideH = Math.round(g.H * 0.72);
   // Over the talk only what AMS still sends: a question hidden, or a poll gone, is nothing over it.
   const over = (st.overlay?.kind === 'question' && !view.question) || (st.overlay?.kind === 'poll' && view.poll?.id !== st.overlay.id)
     ? null : st.overlay;
   const slides = slidesDrawn(view, board, failed, amsBase());
   const blankCapture = !st.slug && !st.manual?.title && !st.manual?.speaker && !over;
   if (blankCapture) {
-    const blankW = Math.min(g.W - g.pad * 4, Math.round((g.S.h * 16) / 9));
-    const blankH = g.S.h;
+    const blankH = Math.round(g.H * 0.84);
+    const blankW = Math.min(g.W - g.pad * 4, Math.round((blankH * 16) / 9));
     const blankX = Math.round((g.W - blankW) / 2);
+    const blankY = Math.round(g.H * 0.04);
     return (
       <>
         <div
@@ -227,7 +230,7 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
           className="abs"
           style={{
             left: blankX,
-            top: g.S.y,
+            top: blankY,
             width: blankW,
             height: blankH,
             background: '#141414',
@@ -264,7 +267,7 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
       <PolyTalkDecor g={g} calm={calm} />
 
       {/* Left column: speaker sticker card, Google Four bar, and talk title */}
-      <div className="abs" style={{ left: g.pad, top: g.S.y, width: leftColW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.52), zIndex: 3 }}>
+      <div className="abs" style={{ left: g.pad, top: sideTop, width: leftColW, height: sideH, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.42), zIndex: 3 }}>
         {talk && sp && <div className="m-rise" style={at(250)}><CrewCard g={g} talk={talk} sp={sp} board={board} width={leftColW} /></div>}
         {talk && !sp && <div className="eyebrow m-pop" style={{ fontSize: g.floor, color: textOn(talk.colour), ...at(250) }}>{talk.line} LINE</div>}
         {talk && (
@@ -275,7 +278,7 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
             <span style={{ flex: 1, borderRadius: 999, background: '#ea4335' }} />
           </div>
         )}
-        {talk && <Fit className="headline" text={talk.title} width={leftColW} height={Math.round(g.floor * 2.8)} floor={g.floor} ceiling={Math.round(g.floor * 1.4)} style={{ color: '#f9ab00' }} typeOn={550} />}
+        {talk && <Fit className="headline" text={talk.title} width={leftColW} height={Math.round(g.floor * 2.2)} floor={Math.round(g.floor * 0.55)} ceiling={Math.round(g.floor * 1.1)} style={{ color: '#f9ab00' }} typeOn={550} />}
       </div>
 
       {/* Center slides window framed in crisp Off White sticker border with subtle elevation */}
@@ -300,7 +303,7 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
       </div>
 
       {/* Right of the window: now / next; a poll takes the column while it is up. */}
-      <div className="abs" style={{ left: rightX, top: g.S.y, width: rightW, height: g.S.h, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.6), zIndex: 3 }}>
+      <div className="abs" style={{ left: rightX, top: sideTop, width: rightW, height: sideH, display: 'grid', alignContent: 'start', gap: Math.round(g.pad * 0.6), zIndex: 3 }}>
         {over?.kind === 'poll' && view.poll?.id === over.id ? (
           <div style={{ position: 'relative', height: g.S.h, borderRadius: Math.round(g.pad * 0.9), overflow: 'hidden', boxShadow: `inset 0 0 0 ${Math.max(3, Math.round(g.floor * 0.08))}px var(--ink)` }}>
             <PollPanel key={view.poll.id} poll={view.poll} w={rightW} h={g.S.h} floor={g.floor} compact />
@@ -317,22 +320,22 @@ function Talk({ g, view, board, failed, onFail, now, cam }: { g: Geometry; view:
 
 /** Speaker sticker card with Shaniwar Wada arch photo frame & track pill. */
 function CrewCard({ g, talk, sp, board, width }: { g: Geometry; talk: TalkCard; sp: Speaker; board: Board | null; width: number }) {
-  const cardPad = Math.round(g.pad * 0.55);
-  const photo = Math.min(width - 2 * cardPad, Math.round(g.S.h * 0.44));
-  const cardW = photo + 2 * cardPad;
+  const cardPad = Math.round(g.pad * 0.45);
+  const photo = Math.min(width - 2 * cardPad, Math.round(g.S.h * 0.36));
+  const cardW = width;
   const src = board ? photoUrl(board, sp.photo, photo) : null;
   const when = talk.start ? ` · ${clockText(talk.start)}` : '';
   const pillBg = talk.line === 'CLOUD' || talk.line === 'KEYNOTE' ? '#4285f4' : talk.line === 'AI' ? '#f9ab00' : '#34a853';
   return (
-    <div className="sticker-card" style={{ width: cardW, padding: cardPad, display: 'grid', gap: Math.round(cardPad * 0.7), justifyItems: 'center' }}>
-      <span style={{ justifySelf: 'start', border: '2px solid #f0f0f0', borderRadius: 999, padding: '4px 12px', fontSize: Math.round(g.floor * 0.72), fontWeight: 600, background: pillBg, color: '#1e1e1e' }}>
+    <div className="sticker-card" style={{ width: cardW, padding: cardPad, display: 'grid', gap: Math.round(cardPad * 0.6), justifyItems: 'center' }}>
+      <span style={{ justifySelf: 'start', border: '2px solid #f0f0f0', borderRadius: 999, padding: '3px 10px', fontSize: Math.round(g.floor * 0.56), fontWeight: 600, background: pillBg, color: '#1e1e1e', whiteSpace: 'nowrap' }}>
         {talk.line}{when}
       </span>
-      <ArchPhoto src={src} name={sp.name} width={photo} height={Math.round(photo * 1.12)} />
+      <ArchPhoto src={src} name={sp.name} width={photo} height={Math.round(photo * 1.1)} />
       <div style={{ width: '100%', display: 'grid', gap: 4 }}>
-        <Fit className="headline" text={talk.speakers.map((p) => p.name).join(', ')} width={cardW - cardPad * 2} height={Math.round(g.floor * 1.3)} floor={g.floor} ceiling={Math.round(g.floor * 1.2)} />
+        <Fit className="headline" text={talk.speakers.map((p) => p.name).join(', ')} width={cardW - cardPad * 2} height={Math.round(g.floor * 1.4)} floor={Math.round(g.floor * 0.6)} ceiling={Math.round(g.floor * 1.05)} />
         {(sp.role || sp.company) && (
-          <div style={{ fontSize: Math.round(g.floor * 0.8), color: '#b8b8b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ fontSize: Math.round(g.floor * 0.58), lineHeight: 1.25, color: '#b8b8b8' }}>
             {[sp.role, sp.company].filter(Boolean).join(' · ')}
           </div>
         )}
@@ -344,17 +347,18 @@ function CrewCard({ g, talk, sp, board, width }: { g: Geometry; talk: TalkCard; 
 /** Now and next, under Ask the speaker: dark sticker board with colored left indicator stripes. */
 function NowNext({ g, talk, board, now, width }: { g: Geometry; talk: TalkCard | null; board: Board | null; now: number; width: number }) {
   const next = nextAfter(talk?.slug ?? null, board, now);
+  const cardPad = Math.round(g.pad * 0.65);
   const row = (k: string, colour: string, when: string, what?: string) => (
-    <div style={{ display: 'grid', gridTemplateColumns: '4px 1fr', gap: Math.round(g.floor * 0.5), alignItems: 'stretch' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '4px 1fr', gap: Math.round(g.floor * 0.45), alignItems: 'stretch' }}>
       <div style={{ background: colour, borderRadius: 4 }} />
       <div style={{ display: 'grid', gap: Math.round(g.floor * 0.2) }}>
-        <div className="eyebrow tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: Math.round(g.floor * 0.78), color: colour }}><span>{k}</span><span style={{ color: '#ffb15e' }}>{when}</span></div>
-        {what && <Fit className="headline" text={what} width={width - 2 * g.pad - 16} height={Math.round(g.floor * 1.3)} floor={g.floor} ceiling={g.floor} />}
+        <div className="eyebrow tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: Math.round(g.floor * 0.62), color: colour }}><span>{k}</span><span style={{ color: '#ffb15e' }}>{when}</span></div>
+        {what && <Fit className="headline" text={what} width={width - 2 * cardPad - 16} height={Math.round(g.floor * 2.6)} floor={Math.round(g.floor * 0.5)} ceiling={Math.round(g.floor * 0.85)} />}
       </div>
     </div>
   );
   return (
-    <div className="sticker-card m-rise" style={{ padding: g.pad, display: 'grid', gap: Math.round(g.pad * 0.55), ...at(550) }}>
+    <div className="sticker-card m-rise" style={{ padding: cardPad, display: 'grid', gap: Math.round(g.pad * 0.5), ...at(550) }}>
       {row('Now', '#34a853', talk?.start ? clockText(talk.start) : '', talk?.title)}
       {next && <div style={{ borderTop: '1px solid #3a3a3a', paddingTop: Math.round(g.pad * 0.45) }}>{row('Next', '#f9ab00', clockText(next.start_at), next.title)}</div>}
     </div>

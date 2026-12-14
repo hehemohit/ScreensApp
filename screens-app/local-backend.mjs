@@ -28,7 +28,7 @@ function defaultScreens() {
     last_seen: null,
   });
   return {
-    wall: mk('wall', 3840, 1200),
+    wall: mk('wall', 1920, 1080),
     ring: mk('ring', 4352, 512),
     speaker: mk('speaker', 1920, 1080),
     tv: mk('tv', 1920, 1080),
@@ -145,7 +145,7 @@ export async function startLocalBackend({ dataDir, soundDir, port = 4314 } = {})
   }
 
   const randomPin = () => String(Math.floor(100000 + Math.random() * 900000));
-  const SCHEDULE_VERSION = 14;
+  const SCHEDULE_VERSION = 16;
   const hasCurrentSchedule = Number(saved.scheduleVersion ?? 1) >= SCHEDULE_VERSION;
   const savedScreens = hasCurrentSchedule ? (saved.screens ?? {}) : {};
   const state = {

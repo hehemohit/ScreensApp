@@ -364,11 +364,12 @@
     for (const r of document.querySelectorAll('input[name=mode]')) r.checked = r.value === (saved.mode === 'live' ? 'live' : 'preview');
     $('calm').checked = !!saved.calm;
     $('dualConsole').checked = saved.dualConsole !== false;
+    const preferred = displays.find((d) => !d.primary) ?? displays.find((d) => d.primary);
     for (const d of displays) {
       const o = document.createElement('option');
       o.value = d.id;
       o.textContent = `${d.label || 'Display'}: ${d.width} × ${d.height}${d.scale !== 1 ? ` at ${d.scale}×` : ''}${d.primary ? ' (Screen 1 · Control)' : ' (Extended · Stage Output)'}`;
-      if (saved.display?.id === d.id || (!saved.display && d.primary)) o.selected = true;
+      if (saved.display?.id === d.id || (!saved.display && d.id === preferred?.id)) o.selected = true;
       $('display').append(o);
     }
     summary();

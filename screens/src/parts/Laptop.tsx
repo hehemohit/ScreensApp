@@ -26,7 +26,7 @@ export function LaptopFeed({ stream, signal, floor }: { stream: MediaStream | nu
   return (
     <div className="abs" style={{ inset: 0, background: 'var(--dark)' }}>
       <video ref={ref} muted autoPlay playsInline disablePictureInPicture
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', visibility: live ? 'visible' : 'hidden' }} />
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', transform: 'scale(1.09)', transformOrigin: 'center center', visibility: live ? 'visible' : 'hidden' }} />
       {!live && <Said text="No signal from the presentation laptop" floor={floor} />}
     </div>
   );

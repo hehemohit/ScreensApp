@@ -12,11 +12,11 @@ const GRID = 'rgba(240, 240, 240, 0.05)';
 
 export function TrainWelcomeAnimation({ width: propW, height: propH }: { width?: number; height?: number }) {
   const calm = useCalm();
-  const [size, setSize] = useState({ w: propW ?? 3840, h: propH ?? 1200 });
+  const [size, setSize] = useState({ w: propW ?? 1920, h: propH ?? 1080 });
 
   useEffect(() => {
     if (propW && propH) { setSize({ w: propW, h: propH }); return; }
-    const update = () => setSize({ w: window.innerWidth || 3840, h: window.innerHeight || 1200 });
+    const update = () => setSize({ w: window.innerWidth || 1920, h: window.innerHeight || 1080 });
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);

@@ -18,7 +18,7 @@ import { TestCtx } from './TestCard.tsx';
 const NAME: Record<ScreenId, string> = { wall: 'The LED wall', ring: 'The LED wall', speaker: 'The speaker’s screen', tv: 'The LED TVs', podium: 'The podium' };
 
 const DEFAULTS: Record<ScreenId, ScreenSettings> = {
-  wall: { id: 'wall', width: 3840, height: 1200, aspect: '16:9', seam_x: 0, slide: slideWindow(3840, 1200), slide_set: false, last_seen: null },
+  wall: { id: 'wall', width: 1920, height: 1080, aspect: '16:9', seam_x: 0, slide: slideWindow(1920, 1080), slide_set: false, last_seen: null },
   ring: { id: 'ring', width: 4352, height: 512, aspect: '16:9', seam_x: 0, slide: slideWindow(4352, 512), slide_set: false, last_seen: null },
   speaker: { id: 'speaker', width: 1920, height: 1080, aspect: '16:9', seam_x: 0, slide: slideWindow(1920, 1080), slide_set: false, last_seen: null },
   tv: { id: 'tv', width: 1920, height: 1080, aspect: '16:9', seam_x: 0, slide: slideWindow(1920, 1080), slide_set: false, last_seen: null },

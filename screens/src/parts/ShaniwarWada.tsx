@@ -42,9 +42,10 @@ export function Wada3DHero({
  * with the four-color Google Cloud track and the Blue Cloud mark at the active talk.
  */
 export function CloudTrack({ g, board, slug }: { g: Geometry; board: Board | null; slug: string | null }) {
-  const top = g.S.y + g.S.h;
+  const top = Math.max(g.S.y + g.S.h, Math.round(g.H * 0.82));
   const h = g.H - top;
-  const logoW = logoWidth(Math.round(h * 0.62), 'compact');
+  const logoH = Math.min(Math.round(g.H * 0.11), Math.round(h * 0.65));
+  const logoW = logoWidth(Math.round(logoH * 0.85), 'compact');
   const x0 = g.pad * 2 + logoW + Math.round(g.pad * 1.1);
   const w = g.W - x0 - g.pad * 2;
   const talks = (board ? sessionsOf(board) : []).filter((s) => s.session_type === 'talk');

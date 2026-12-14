@@ -220,7 +220,14 @@ function openScreen() {
     ? new BrowserWindow({ ...d.bounds, frame: false, kiosk: false, fullscreen: false, backgroundColor: '#000000', show: false, autoHideMenuBar: true, webPreferences: web })
     : new BrowserWindow({ width: 1280, height: 800, minWidth: 480, minHeight: 240, backgroundColor: '#1e1e1e', show: false, title: `CCD Pune Screens: preview of ${NAME[current.link.screen]}`, webPreferences: web }));
   win.setMenu(live ? null : menu());
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    if (live) win.setBounds(d.bounds);
+    win.show();
+    if (live) {
+      win.setBounds(d.bounds);
+      void fitToWindow(win);
+    }
+  });
   void win.loadURL(pageFor(current));
   keys(win);
   // Fit the screen's native canvas to the window or extended monitor so wide screens (e.g. 3840x1152 wall) never crop on 1080p monitors.
@@ -273,10 +280,25 @@ function toggleDemo() {
 }
 
 function menu() {
+  const displays = screen.getAllDisplays();
+  const primaryId = screen.getPrimaryDisplay().id;
   return Menu.buildFromTemplate([
     { label: 'Screen', submenu: [
       { label: 'Console', accelerator: 'Ctrl+Shift+C', click: openConsole },
       { label: 'Go live on its display', accelerator: 'Ctrl+Shift+L', click: () => switchTo('live') },
+      ...(displays.length > 1 ? [{
+        label: 'Go live on display',
+        submenu: displays.map((d, i) => ({
+          label: `Display ${i + 1}: ${d.bounds.width} × ${d.bounds.height}${d.id === primaryId ? ' (Main)' : ' (Extended)'}`,
+          click: () => {
+            const saved = load() || {};
+            const display = { id: d.id, width: d.bounds.width, height: d.bounds.height };
+            save({ ...saved, display });
+            current = { ...current, display };
+            switchTo('live');
+          },
+        })),
+      }] : []),
       { label: 'Demo loop: every scene in turn', type: 'checkbox', checked: !!current?.demo, accelerator: 'Ctrl+Shift+D', click: toggleDemo },
       { type: 'separator' },
       { label: 'Set up…', accelerator: 'Ctrl+Shift+S', click: openSetup },
